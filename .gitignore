@@ -4,6 +4,8 @@ data/
 /.tmp/
 *.local.json
 agent*.json
+federation*.json
+peer-*.json
 hub.json
 dashboard.json
 *.pem

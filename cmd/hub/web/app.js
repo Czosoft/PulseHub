@@ -1,6 +1,7 @@
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const shapes={
+link:'M9 8H6a4 4 0 0 0 0 8h3M15 8h3a4 4 0 0 1 0 8h-3M7 12h10',
 home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
 matrix:'M3 4h18v16H3zM9 4v16m6-16v16M3 10h18M3 15h18',
 server:'M4 3h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM4 14h16q1 0 1 1v5q0 1-1 1H4q-1 0-1-1v-5q0-1 1-1ZM7 6.5h1M7 17.5h1',
@@ -17,8 +18,8 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const offline=location.protocol==='file:'
 const demo=offline||new URLSearchParams(location.search).get('demo')==='1'
 let realOnly=!demo&&localStorage.getItem('pulse-real-only')==='yes'
-let realNodes=[],reportURL='',publicReportURL=''
-const labels={ok:'正常',warn:'告警',down:'离线',pending:'待接入'}, keys=['CPU','Memory','Disk'],names=['CPU','内存','磁盘最高'],colors=['#0ca67c','#4782da','#9167cf']
+let links=[],realNodes=[],reportURL='',publicReportURL=''
+const labels={stale:'来源失联',ok:'正常',warn:'告警',down:'离线',pending:'待接入'}, keys=['CPU','Memory','Disk'],names=['CPU','内存','磁盘最高'],colors=['#0ca67c','#4782da','#9167cf']
 let span=3600, now, nodes=[], service='', seq=0, token=sessionStorage.getItem('pulse')||''
 const ago=t=>t<60?t+' 秒前':t<3600?Math.floor(t/60)+' 分钟前':t<86400?Math.floor(t/3600)+' 小时前':Math.floor(t/86400)+' 天前'
 const time=t=>new Date(t*1000).toTimeString().slice(0,5)
@@ -44,9 +45,10 @@ function example(Now=Math.floor(Date.now()/1000)){
  return {ID:'example-'+j,Example:true,Name,Region,Service,State,Trend,Last:{At:Now-age,CPU,Memory,Disk,Volumes,OS:win?'windows':'linux',Uptime:546103+j*115964},Hours:Array.from({length:24},(_,i)=>i===23?State:(i===11&&j===0||i===17&&j===4)?'warn':'ok')}
  })}
 }
-async function api(path,method='GET',body){
- const res=await fetch('/api/nodes'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(12000)})
+async function api(path,method='GET',body,base='/api/nodes'){
+ const res=await fetch(base+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(12000)})
  if(res.status===401){sessionStorage.removeItem('pulse');token='';throw Error('管理密钥无效，请重新输入。')}
+ if(!res.ok&&base==='/api/federation')throw Error(({400:'请检查接收地址、登记文件和设备清单。每个目标最多选择 64 台本地设备。',404:'登记已移除，请刷新页面。',409:'名称或接收方已登记，请编辑原有连接。'})[res.status]||'保存失败，请检查 Hub 和数据目录。')
  if(!res.ok)throw Error(({400:method==='PATCH'?'请检查名称、所属服务和区域，去掉换行或制表符。':'请检查名称和 HTTPS 地址。',404:'找不到这台服务器，请刷新列表。',409:'服务器名称已存在，请换一个名称。'})[res.status]||'请求失败，请检查 Hub 连接。')
  if(res.status!==204)return res.json()
 }
@@ -79,7 +81,7 @@ const historyBar=n=>'<div class="history">'+n.Hours.map((s,i)=>`<i class="${s}" 
 const badge=s=>`<span class="badge ${s}">${labels[s]}</span>`
 const issue=n=>['down','warn'].includes(n.State)
 const mark=n=>n.Example?'<span class="sample">示例</span>':''
-const severity=['down','warn','pending','ok']
+const severity=['stale','down','warn','pending','ok']
 function applySource(){
  const samples=realOnly?[]:example(now).Nodes
  nodes=[...realNodes,...samples].sort((a,b)=>Number(!!a.Example)-Number(!!b.Example)||severity.indexOf(a.State)-severity.indexOf(b.State)||a.Name.localeCompare(b.Name))
@@ -103,7 +105,7 @@ function usageBar(pct,index,path=''){
  return `<div class="meter${pct>=90?' high':''}">${path?`<bdi title="${label}">${label}</bdi>`:''}<span class="track" aria-hidden="true"><i style="width:${pct}%;background:${pct>=90?'#e29927':colors[index]}"></i></span><span>${value(pct)}</span></div>`
 }
 function resourceCells(n){
- const m=n.State==='down'?null:n.Last
+ const m=['stale','down'].includes(n.State)?null:n.Last
  const volumes=m?.Volumes||[]
  const systemPath=m?.OS==='windows'?(m.SystemDrive||'C:'):'/'
  const system=volumes.find(v=>v.Path===systemPath)
@@ -118,33 +120,39 @@ function resourceCells(n){
 }
 function table(){
  const q=$('#query').value.toLowerCase().trim(),r=$('#region').value,s=$('#status').value
- const rows=nodes.filter(n=>(!service||n.Service===service)&&(!r||n.Region===r)&&(!s||(s==='issue'?issue(n):n.State===s))&&(n.Name+' '+n.Service+' '+(n.Last?.OS||'')).toLowerCase().includes(q))
+ const origin=$('#origin').value
+ const rows=nodes.filter(n=>(!origin||(origin==='local'?!n.OriginID&&!n.Example:n.OriginID===origin))&&(!service||n.Service===service)&&(!r||n.Region===r)&&(!s||(s==='issue'?issue(n):n.State===s))&&(n.Name+' '+n.Service+' '+(n.Last?.OS||'')).toLowerCase().includes(q))
  $('#count').textContent=rows.length
  $('#scope').hidden=!service
  $('#scope').innerHTML='服务：'+esc(service)+'<button class="sub">清除筛选</button>'
  $('#scope button').onclick=()=>filter('')
  $('#list').innerHTML=rows.map(n=>{
  let m=n.Last
- return `<tr data-id="${n.ID}"><td><button class="node"><span class="symbol">${icon(m?.OS||'server')}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${esc(n.Service)} · ${m?m.OS==='linux'?'Linux':'Windows':'待接入'}</small></span></button></td><td>${esc(n.Region)}</td><td>${badge(n.State)}</td>
+ return `<tr data-id="${n.ID}"><td><button class="node"><span class="symbol">${icon(m?.OS||'server')}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${n.Origin?esc(n.Origin)+' · ':''}${esc(n.Service)} · ${m?m.OS==='linux'?'Linux':'Windows':'待接入'}</small></span></button></td><td>${esc(n.Region)}</td><td>${badge(n.State)}</td>
  ${resourceCells(n)}
- <td>${historyBar(n)}</td><td class="muted">${m?ago(now-m.At):'—'}</td><td>${icon('next')}</td></tr>`
+ <td>${historyBar(n)}</td><td class="muted">${m?ago(Math.max(0,now-m.At)):'—'}</td><td>${icon('next')}</td></tr>`
  }).join('')
  $('#empty').hidden=!!rows.length
  $('#empty').textContent=nodes.length?'没有匹配的服务器，请调整筛选条件。':'点击「添加服务器」，配置第一台采集端。'
 }
 function filter(s,r='',svc=''){
- service=svc;$('#query').value='';$('#region').value=r;$('#status').value=s
+ service=svc;$('#origin').value='';$('#query').value='';$('#region').value=r;$('#status').value=s
  location.hash='nodes';table()
 }
 function render(){
- const tab=location.hash.slice(1),active=['nodes','matrix'].includes(tab)?tab:'home'
+ const tab=location.hash.slice(1),active=['nodes','matrix','links'].includes(tab)?tab:'home'
  $$('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active))
  $('h1').textContent=$('nav a.active').textContent
- $('#overview').hidden=active!=='home';$('#fleet').hidden=active==='matrix';$('#matrix').hidden=active!=='matrix'
+ const managing=active==='links'
+ $('#links').hidden=!managing
+ $('#add').hidden=$('#summary').hidden=managing
+ $('#overview').hidden=active!=='home';$('#fleet').hidden=managing||active==='matrix';$('#matrix').hidden=active!=='matrix'
+ renderLinks(managing)
+ if(managing)return
  $('#summary').innerHTML=['all','ok','warn','down'].map((s,i)=>`<button data-state="${i?s:''}"><span class="symbol ${s}">${icon(i?s:'server')}</span><span><small>${['服务器总数','运行正常','资源告警','已离线'][i]}</small><b>${i?nodes.filter(n=>n.State===s).length:nodes.length}</b></span></button>`).join('')
  const issues=nodes.filter(issue)
  $('#alertCount').textContent=issues.length;$('#allAlerts').hidden=!issues.length
- $('#issues').innerHTML=issues.slice(0,3).map(n=>`<button class="issue" data-id="${n.ID}"><span class="symbol ${n.State}">${icon(n.State)}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${esc(desc(n))}</small></span><small>${esc(n.Service)}</small>${icon('next')}</button>`).join('')||'<div class="empty">'+(nodes.some(n=>n.Last)?'当前没有资源告警或离线服务器':'等待首次上报')+'</div>'
+ $('#issues').innerHTML=issues.slice(0,3).map(n=>`<button class="issue" data-id="${n.ID}"><span class="symbol ${n.State}">${icon(n.State)}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${n.Origin?esc(n.Origin)+' · ':''}${esc(desc(n))}</small></span><small>${esc(n.Service)}</small>${icon('next')}</button>`).join('')||'<div class="empty">'+(nodes.some(n=>n.Last)?'当前没有资源告警或离线服务器':'等待首次上报')+'</div>'
  chart($('#chart'),nodes)
  const regions=[...new Set(nodes.map(n=>n.Region))].sort(),services=[...new Set(nodes.map(n=>n.Service))].sort(),selected=$('#region').value
  $('#region').innerHTML='<option value="">全部区域</option>'+regions.map(r=>'<option>'+esc(r)+'</option>').join('')
@@ -164,7 +172,7 @@ async function refresh(){
  try{
  const data=demo?{Now:Math.floor(Date.now()/1000),Nodes:[]}:await api('?span='+span)
  if(request!==seq)return
- now=data.Now;realNodes=data.Nodes;reportURL=data.ReportURL||'';publicReportURL=data.PublicReportURL||''
+ now=data.Now;links=data.Links||[];realNodes=data.Nodes;reportURL=data.ReportURL||'';publicReportURL=data.PublicReportURL||''
  $('#stamp').textContent='更新于 '+new Date(now*1000).toTimeString().slice(0,8)
  applySource();$('main').hidden=false;$('#login').hidden=true;$('#notice').hidden=true
  if(!demo)sessionStorage.setItem('pulse',token)
@@ -234,7 +242,7 @@ function capacity(bytes){
 }
 function diskDetails(n){
  const m=n.Last,volumes=m.Volumes
- const heading='<h2>磁盘使用情况<span>'+(n.State==='down'?'离线前最后一次上报':'')+'</span></h2>'
+ const heading='<h2>磁盘使用情况<span>'+(['down','stale'].includes(n.State)?'最后一次上报':'')+'</span></h2>'
  if(!volumes?.length)return heading+'<p>系统盘 '+value(m.Disk)+'。升级采集端后可查看各盘容量。</p>'
  return heading+'<ul class="volumes">'+volumes.map(v=>{
   const pct=volumeUsage(v),warning=pct>=90
@@ -245,11 +253,11 @@ function diskDetails(n){
 }
 function detail(n){
  const m=n.Last
- show(n.Name,`<p>${mark(n)}${badge(n.State)}　${esc(n.Region)} / ${esc(n.Service)}</p>
- ${m?`<dl><dt>操作系统</dt><dd>${m.OS==='linux'?'Linux':'Windows'}</dd><dt>最后上报</dt><dd>${new Date(m.At*1000).toLocaleString()}</dd><dt>采样时已运行</dt><dd>${Math.floor(m.Uptime/86400)} 天 ${Math.floor(m.Uptime/3600)%24} 小时</dd></dl>${diskDetails(n)}<h2>资源趋势 · 近 ${span/3600} 小时</h2><div id="single"></div><p>近 24 小时 · 每格一小时</p>${historyBar(n)}<p>绿色表示采样正常，橙色表示出现告警，红色表示整小时未上报，灰色表示无数据。</p>`:'<p>请使用下载的配置文件启动采集端。</p>'}
- <p>任一资源使用率达到 90% 时告警。连续 90 秒没有上报时标记为离线。</p>${n.Example?'':'<button class="danger" id="delete">撤销凭据并移除</button>'}`)
+ show(n.Name,`<p>${n.Origin?esc(n.Origin)+' · 只读　':''}${mark(n)}${badge(n.State)}　${esc(n.Region)} / ${esc(n.Service)}</p>
+ ${m?`<dl><dt>操作系统</dt><dd>${m.OS==='linux'?'Linux':'Windows'}</dd><dt>最后上报</dt><dd>${new Date(m.At*1000).toLocaleString()}</dd><dt>采样时已运行</dt><dd>${Math.floor(m.Uptime/86400)} 天 ${Math.floor(m.Uptime/3600)%24} 小时</dd></dl>${diskDetails(n)}<h2>资源趋势 · 近 ${span/3600} 小时</h2><div id="single"></div><p>近 24 小时 · 每格一小时</p>${historyBar(n)}<p>绿色表示采样正常，橙色表示出现告警，红色表示整小时未上报，灰色表示无数据。</p>`:n.Origin?'<p>尚未收到采样，请在来源 Hub 检查设备。</p>':'<p>请使用下载的配置文件启动采集端。</p>'}
+ <p>任一资源使用率达到 90% 时告警。连续 90 秒没有上报时标记为离线。</p>${n.Example||n.Origin?'':'<button class="danger" id="delete">撤销凭据并移除</button>'}`)
  if(m)chart($('#single'),[n])
- if(n.Example)return
+ if(n.Example||n.Origin)return
  $('#edit-node').hidden=false
  $('#edit-node').onclick=()=>editNode(n)
  $('#delete').onclick=()=>{
@@ -318,6 +326,121 @@ $('#query').oninput=$('#region').onchange=$('#status').onchange=table
 $('#list').onclick=$('#issues').onclick=e=>{const row=e.target.closest('[data-id]');if(row)detail(nodes.find(n=>n.ID===row.dataset.id))}
 $('#refresh').onclick=refresh
 window.onhashchange=()=>{if(now)render()}
+const linkAPI=(path,method,body)=>api(path,method,body,'/api/federation')
+function renderLinks(managing){
+ const incoming=links.filter(l=>l.Direction==='in')
+ const outgoing=links.filter(l=>l.Direction==='out')
+ const select=$('#origin'),current=select.value
+ select.replaceChildren(new Option('全部自治域',''),new Option('本地设备','local'))
+ for(const l of incoming)select.add(new Option(l.Name,l.ID))
+ if([...select.options].some(o=>o.value===current))select.value=current
+ select.hidden=!incoming.length
+ const lost=incoming.filter(l=>l.Last&&now-l.Last>=90)
+ const notice=$('#link-notice')
+ notice.hidden=managing||!lost.length
+ notice.textContent=lost.map(l=>l.Name).join('、')+' 来源失联，设备状态暂时未知。'
+ if(!managing)return
+ const row=l=>{
+  const sending=l.Direction==='out'
+  const [state,label]=l.Problem?['warn','发送失败']:!l.Last?['pending',sending?'等待发送':'等待接入']:now-l.Last>=90?['stale',sending?'同步中断':'来源失联']:['ok','同步正常']
+  return `<div class="peer"><div><strong>${esc(l.Name)}</strong><small>${esc(l.Problem||l.Endpoint||'mTLS · 只读')}</small></div>
+   <span class="badge ${state}">${label}</span><span>${l.Count} 台</span><small>${l.Last?ago(Math.max(0,now-l.Last)):'尚未同步'}</small>
+   <div class="actions"><button class="sub" data-peer="${l.ID}" data-action="open">${sending?'选择设备':'查看设备'}</button>
+   <button class="sub" data-peer="${l.ID}" data-action="remove">${sending?'断开':'撤销'}</button></div></div>`
+ }
+ $('#outgoing').innerHTML=outgoing.map(row).join('')||'<div class="peer-empty">尚未发送设备。请先向接收方获取 federation.json。</div>'
+ $('#incoming').innerHTML=incoming.map(row).join('')||'<div class="peer-empty">尚未授权其他 Hub。仅发送设备时无需配置这里。</div>'
+}
+function linkForm(title,html,button,submit){
+ if(demo){show('Hub 互联','<p>登录实际运行的 Hub 后，即可签发或导入登记文件。</p>');return}
+ show(title,`<form id="link-form">${html}<p role="alert" class="error"></p><button class="primary" type="submit">${button}</button></form>`)
+ const f=$('#link-form'),send=f.querySelector('[type=submit]')
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  send.disabled=true
+  try{
+   const result=await submit(f)
+   if(!f.isConnected)return
+   if(result){
+    show('登记文件已生成','<p>将文件安全交给发送方，在「发送设备」中导入。文件包含专属私钥，仅本次可下载。</p><button id="get-link" class="primary">下载 federation.json</button>')
+    $('#get-link').onclick=()=>{
+     const a=document.createElement('a')
+     a.download='federation.json'
+     a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}))
+     a.click()
+     setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+    }
+   }else dialog.close()
+   await refresh()
+  }catch(err){f.querySelector('.error').textContent=err.message}
+  finally{send.disabled=false}
+ }
+ return f
+}
+$('#receive-link').onclick=()=>{
+ linkForm('接收设备',`<label>发送方名称<input name="Name" required maxlength="32" placeholder="例如 Hub1"></label>
+ <label>本 Hub 的上报地址<input name="Endpoint" type="url" required list="endpoints" placeholder="https://hub3.example.com:19443" value="${esc(reportURL)}"></label>
+ <datalist id="endpoints">${[reportURL,publicReportURL].filter(Boolean).map(url=>`<option value="${esc(url)}"></option>`).join('')}</datalist>
+ <p>填写发送方能访问的本机地址，跨网时使用公网入口。每份登记文件只交给一个 Hub。</p>`,'生成登记文件',
+ f=>linkAPI('/incoming','POST',{Name:f.elements.Name.value.trim(),Endpoint:f.elements.Endpoint.value.trim()}))
+}
+function shareForm(link){
+ const locals=realNodes.filter(n=>!n.OriginID)
+ const checks=locals.map(n=>`<label><input type="checkbox" name="device" value="${n.ID}" ${link?.Selected?.includes(n.ID)?'checked':''}><span>${esc(n.Name)}<small>${esc(n.Service)} · ${esc(n.Region)}</small></span></label>`).join('')
+ const f=linkForm(link?'选择设备':'发送设备',`
+ <label>接收方名称<input name="Name" required maxlength="32" placeholder="例如 Hub3" value="${esc(link?.Name||'')}"></label>
+ ${link?'':'<label>接收方签发的 federation.json<input type="file" accept=".json" required name="file"></label>'}
+ <div id="link-address" class="config-target"></div>
+ <div class="row"><strong>本地设备</strong><small id="chosen"></small></div>
+ <div class="choices">${checks||'<p>请先在本机添加真实设备。</p>'}</div>
+ <p>每 30 秒发送所选设备的名称、服务、区域和指标。取消勾选后，接收方会在下次同步时移除该设备和历史。</p>`,link?'保存选择':'开始共享',
+ form=>{
+  const selected=new FormData(form).getAll('device')
+  if(!link&&!credential)throw Error('请先导入有效的登记文件。')
+  return linkAPI('/outgoing'+(link?'/'+link.ID:''),link?'PUT':'POST',{Name:form.elements.Name.value.trim(),Credential:credential,Selected:selected})
+ })
+ if(!f)return
+ let credential
+ const address=$('#link-address')
+ address.textContent=link?.Endpoint||''
+ function count(){
+  const total=f.querySelectorAll(':checked').length
+  $('#chosen').textContent='已选 '+total+' / 64'
+  f.querySelector('[type=submit]').disabled=total>64||(!link&&(!total||!credential))
+ }
+ f.onchange=count
+ if(!link)f.elements.file.onchange=async e=>{
+  const file=e.target.files[0]
+  credential=undefined
+  address.textContent=''
+  count()
+  if(!file)return
+  try{
+   if(file.size>16384)throw Error()
+   const c=JSON.parse(await file.text())
+   if(!f.isConnected||file!==e.target.files[0])return
+   if(!c.Cert||!c.Key||!c.CA||!c.Endpoint?.startsWith('https://')||!c.Endpoint.endsWith('/federation/report'))throw Error()
+   address.textContent='将发送到 '+c.Endpoint
+   credential=c
+  }catch{address.textContent='请选择接收方签发的 federation.json。'}
+  count()
+ }
+ count()
+}
+$('#send-link').onclick=()=>shareForm()
+$('#origin').onchange=table
+$('#links').onclick=e=>{
+ const b=e.target.closest('[data-peer]')
+ if(!b)return
+ const l=links.find(item=>item.ID===b.dataset.peer)
+ if(!l)return
+ const sending=l.Direction==='out'
+ if(b.dataset.action==='remove'){
+  const message=sending?'将停止同步。对方可能保留最后一次数据，若需清除，请先取消全部勾选并等同步成功，或请接收方撤销登记。':'该文件将失效，本机保存的该来源设备和历史也会移除。'
+  linkForm((sending?'断开 ':'撤销 ')+l.Name,'<p>'+message+'</p>','确认'+(sending?'断开':'撤销'),()=>linkAPI('/'+l.Direction+'/'+l.ID,'DELETE'))
+ }else if(sending)shareForm(l)
+ else{filter('');$('#origin').value=l.ID;table()}
+}
 if(demo||token)refresh()
 else $('#login').hidden=false
 setInterval(()=>{if((token||demo)&&!document.hidden&&!dialog.open&&!$('#refresh').disabled)refresh()},15000)

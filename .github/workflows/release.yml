@@ -31,6 +31,7 @@ jobs:
           GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/pulse-agent-linux-amd64 ./cmd/agent
           GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/pulse-agent-windows-amd64.exe ./cmd/agent
           python3 deploy/package.py
+          cp build/PulseHub-Hub-Update.zip dist/
       - name: Publish deployment packages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +39,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "PulseHub $GITHUB_REF_NAME" --notes-file .github/release-notes.md \
             dist/PulseHub-Hub-Docker.zip \
+            dist/PulseHub-Hub-Update.zip \
             dist/PulseHub-Agent-Windows-x64.zip \
             dist/PulseHub-Agent-Linux-x64.zip
       - name: Verify published archives

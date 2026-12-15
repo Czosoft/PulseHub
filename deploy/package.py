@@ -65,7 +65,9 @@ def preview():
     (build / 'preview.html').write_bytes(html)
 
 preview()
+license_text = read('LICENSE')
 hub = {
+    'LICENSE': license_text,
     '.env': read('deploy/hub/.env.example'),
     'compose.yaml': read('deploy/hub/compose.yaml'),
     'image/Dockerfile': read('deploy/hub/Dockerfile'),
@@ -77,8 +79,8 @@ package('Hub-Docker', hub, dist)
 update = {name: data for name, data in hub.items() if name != '.env'}
 update['先读我.txt'] = read('deploy/update.txt')
 package('Hub-Update', update)
-windows = {'先读我.txt':read('deploy/windows.txt')}
-linux = {'先读我.txt':read('deploy/linux.txt')}
+windows = {'LICENSE':license_text, '先读我.txt':read('deploy/windows.txt')}
+linux = {'LICENSE':license_text, '先读我.txt':read('deploy/linux.txt')}
 for n in ['build/pulse-agent-windows-amd64.exe','deploy/Start-Agent.cmd','deploy/Install-Agent.ps1']:
     windows[Path(n).name] = read(n)
 for n in ['build/pulse-agent-linux-amd64','deploy/start-agent.sh','deploy/install-agent.sh','deploy/pulse-agent.service']:
@@ -97,4 +99,5 @@ for folder in ['cmd','internal','deploy']:
         if f.is_file() and (f.suffix in ['.go','.js','.html','.css','.svg','.cmd','.txt','.sh','.service','.ps1','.py'] or f.name=='.keep' or f.parent==root/'deploy/hub' and f.name in ('compose.yaml','.env.example','Dockerfile')):
             key=f.relative_to(root).as_posix()
             source[key]=read(key)
+source['LICENSE'] = license_text
 package('Source',source)

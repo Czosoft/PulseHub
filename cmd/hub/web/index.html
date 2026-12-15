@@ -2,19 +2,31 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PulseHub · 服务器监控</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/pulse.svg"></head>
 <body>
 <header><div class="wrap bar"><a href="#home" class="brand"><img src="pulse.svg" alt="">PulseHub</a>
-<nav><a href="#home" data-i="home">运行概览</a><a href="#nodes" data-i="server">服务器</a><a href="#matrix" data-i="matrix">状态矩阵</a></nav>
+<nav><a href="#home" data-i="home">运行概览</a><a href="#nodes" data-i="server">服务器</a><a href="#matrix" data-i="matrix">状态矩阵</a><a href="#links" data-i="link">Hub 互联</a></nav>
 <div class="end"><span id="sources" aria-live="polite"></span><button id="switch" hidden></button><button id="lock" data-i="lock" aria-label="退出登录" title="退出登录"></button></div></div></header>
 <main class="wrap" hidden>
 <div class="heading"><h1>运行概览</h1><div class="actions"><span id="stamp"></span><button id="refresh" class="box" data-i="refresh" title="立即刷新" aria-label="立即刷新"></button><button id="add" class="primary" data-i="plus">添加服务器</button></div></div>
 <div id="notice" role="alert" hidden></div>
-<section id="summary"></section>
+<div id="link-notice" hidden></div><section id="summary"></section>
 <div id="overview">
 <section id="chartbox"><div class="row"><h2>平均资源使用率</h2><div id="period"><button value="3600" class="on">1 小时</button><button value="21600">6 小时</button><button value="86400">24 小时</button></div></div><div id="chart"></div></section>
 <section id="alerts"><div class="row"><h2>当前异常 <span id="alertCount"></span></h2><button class="sub" id="allAlerts">查看全部</button></div><div id="issues"></div></section>
 </div>
-<section id="fleet"><div class="row tools"><h2>服务器列表 <span id="count"></span></h2><div class="filters"><label class="search" data-i="search"><input id="query" type="search" placeholder="搜索服务器" aria-label="搜索服务器"></label><select id="region" aria-label="区域"></select><select id="status" aria-label="状态"><option value="">全部状态</option><option value="ok">正常</option><option value="warn">告警</option><option value="down">离线</option><option value="pending">待接入</option><option value="issue">全部异常</option></select></div></div>
+<section id="fleet"><div class="row tools"><h2>服务器列表 <span id="count"></span></h2><div class="filters"><label class="search" data-i="search"><input id="query" type="search" placeholder="搜索服务器" aria-label="搜索服务器"></label><select id="origin" aria-label="自治域" hidden></select><select id="region" aria-label="区域"></select><select id="status" aria-label="状态"><option value="">全部状态</option><option value="ok">正常</option><option value="warn">告警</option><option value="down">离线</option><option value="stale">来源失联</option><option value="pending">待接入</option><option value="issue">全部异常</option></select></div></div>
 <div id="scope" hidden></div><div class="scroll"><table><thead><tr><th>服务器 / 服务</th><th>区域</th><th>状态</th><th>CPU</th><th>内存</th><th>系统盘</th><th title="系统盘以外的盘符或挂载点，每行显示一个">综合业务区</th><th title="每格一小时，展示该小时的采样状态">近 24 小时</th><th>最后上报</th><th></th></tr></thead><tbody id="list"></tbody></table></div><div id="empty" class="empty" hidden></div></section>
 <section id="matrix" hidden></section>
+<div id="links" hidden>
+<section class="peers">
+<div class="row"><h2>发送设备</h2><button id="send-link" class="primary">导入登记文件</button></div>
+<p>将本机管理的设备共享给其他 Hub。每个接收方都有独立的设备清单。</p>
+<div id="outgoing"></div>
+</section>
+<section class="peers">
+<div class="row"><h2>接收设备</h2><button id="receive-link" class="box">生成登记文件</button></div>
+<p>为每个来源 Hub 单独签发凭据。收到的设备只能查看，不能编辑或转发。</p>
+<div id="incoming"></div>
+</section>
+</div>
 </main>
 <section id="login" hidden><h1>登录 PulseHub</h1><p>在 Hub 所在目录运行以下命令，获取管理密钥。</p><pre>docker compose exec hub /hub token</pre><form id="auth"><label>管理密钥<input name="token" type="password" required autocomplete="current-password"></label><p class="error"></p><button class="primary">进入控制台</button></form><a href="?demo=1">查看演示数据</a></section>
 <dialog aria-labelledby="dialog-title"><div class="row"><h2 id="dialog-title"></h2><button class="sub" id="edit-node" hidden>编辑信息</button><button id="close" data-i="close" aria-label="关闭"></button></div><div id="body"></div></dialog>

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net/http"
@@ -28,16 +29,28 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
 		// Allow for JSON escaping of the bounded mount paths.
 		limit = 256 << 10
 	}
+	return decodeLimit(w, r, dst, limit)
+}
+func decodeLimit(w http.ResponseWriter, r *http.Request, dst any, limit int64) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
-	if dec.Decode(dst) != nil {
+	if dec.Decode(dst) != nil || dec.Decode(new(any)) != io.EOF {
 		http.Error(w, "invalid request", 400)
 		return false
 	}
 	return true
 }
+func validMetrics(m *wire.Metrics) bool {
+	return len(m.Volumes) <= wire.MaxVolumes && m.SummarizeVolumes() == nil &&
+		(m.OS == "windows" || m.OS == "linux") && m.Uptime >= 0 && m.CPU >= 0 && m.CPU <= 100 &&
+		m.Memory >= 0 && m.Memory <= 100 && m.Disk >= 0 && m.Disk <= 100
+}
 func (h *Hub) report(w http.ResponseWriter, r *http.Request) {
+	if r.Method == "POST" && r.URL.Path == syncPath {
+		h.receive(w, r)
+		return
+	}
 	if r.Method != "POST" || r.URL.Path != "/report" {
 		http.NotFound(w, r)
 		return
@@ -54,11 +67,7 @@ func (h *Hub) report(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &m) {
 		return
 	}
-	if len(m.Volumes) > wire.MaxVolumes || m.SummarizeVolumes() != nil {
-		w.WriteHeader(400)
-		return
-	}
-	if (m.OS != "windows" && m.OS != "linux") || m.Uptime < 0 || m.CPU < 0 || m.CPU > 100 || m.Memory < 0 || m.Memory > 100 || m.Disk < 0 || m.Disk > 100 {
+	if !validMetrics(&m) {
 		w.WriteHeader(400)
 		return
 	}
@@ -83,6 +92,7 @@ func (h *Hub) report(w http.ResponseWriter, r *http.Request) {
 }
 func (h *Hub) admin() http.Handler {
 	mux := http.NewServeMux()
+	h.linkRoutes(mux)
 	files, _ := fs.Sub(web, "web")
 	mux.Handle("GET /", http.FileServerFS(files))
 	mux.HandleFunc("GET /api/nodes", func(w http.ResponseWriter, r *http.Request) {
@@ -259,6 +269,7 @@ func main() {
 	}
 	log.Printf("dashboard %s  |  reports https://%s", *admin, *ingest)
 	go func() { log.Fatal(s.ListenAndServeTLS("", "")) }()
+	go h.runSync()
 	if panel.TLSConfig != nil {
 		log.Fatal(panel.ListenAndServeTLS("", ""))
 	}

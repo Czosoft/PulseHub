@@ -29,9 +29,11 @@ type Record struct {
 	Nodes map[string]*Node
 }
 type Hub struct {
-	mu  sync.Mutex
-	dir string
-	db  Record
+	mu    sync.Mutex
+	dir   string
+	db    Record
+	links federation
+	wake  chan struct{}
 }
 
 func (h *Hub) persist() error {
@@ -50,7 +52,10 @@ func openHub(dir string) (*Hub, error) {
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		return nil, e
 	}
-	h := &Hub{dir: dir}
+	h := &Hub{dir: dir, wake: make(chan struct{}, 1)}
+	if err := h.loadLinks(); err != nil {
+		return nil, err
+	}
 	raw, e := os.ReadFile(filepath.Join(dir, "hub.json"))
 	if errors.Is(e, os.ErrNotExist) {
 		ca, e := pair{}.issue("PulseHub CA", 0)
@@ -116,6 +121,7 @@ func (h *Hub) revoke(n *Node) error {
 	if e := os.Remove(h.file(n)); e != nil && !errors.Is(e, os.ErrNotExist) {
 		log.Print(e)
 	}
+	h.notifySync()
 	return nil
 }
 func valid(s string) bool {
@@ -136,9 +142,11 @@ func state(p *Point, now int64) string {
 
 type View struct {
 	Node
-	State string
-	Trend []*[3]float64
-	Hours [24]string
+	Origin   string `json:",omitempty"`
+	OriginID string `json:",omitempty"`
+	State    string
+	Trend    []*[3]float64
+	Hours    [24]string
 }
 
 func view(n *Node, now, span int64) View {
@@ -147,7 +155,7 @@ func view(n *Node, now, span int64) View {
 	var counts [60]int
 	for i := range v.Hours {
 		start := now - 86400 + int64(i)*3600
-		if n.Last != nil && start >= n.History[0].At {
+		if len(n.History) != 0 && start >= n.History[0].At {
 			v.Hours[i] = "down"
 		}
 	}
@@ -187,12 +195,15 @@ func (h *Hub) snapshot(span int64) any {
 	for _, n := range h.db.Nodes {
 		nodes = append(nodes, view(n, now, span))
 	}
+	links := h.linkViews(now, span, &nodes)
 	return struct {
+		Links           []linkView
 		Now             int64
 		Nodes           []View
 		ReportURL       string
 		PublicReportURL string
 	}{
+		Links:           links,
 		Now:             now,
 		Nodes:           nodes,
 		ReportURL:       os.Getenv("PULSE_REPORT_URL"),

@@ -1,6 +1,6 @@
 # PulseHub
 
-可自托管的服务器监控面板。Windows 和 Linux 客户端通过双向 TLS 加密上报，集中查看设备在线状态、资源用量和 24 小时趋势。Hub 支持 Docker Compose 部署。
+可自托管的服务器监控面板。Windows 和 Linux 客户端通过双向 TLS 加密上报，集中查看设备在线状态、资源用量和 24 小时趋势。Hub 支持 Docker Compose 部署，各 Hub 可以独立运行，也可以按设备互相共享状态。
 
 ## 选择部署包
 
@@ -9,6 +9,7 @@
 | 部署对象 | 压缩包 |
 | --- | --- |
 | Linux 上的 Docker 服务端（amd64、arm64） | `PulseHub-Hub-Docker.zip` |
+| 已部署的 Docker 服务端升级 | `PulseHub-Hub-Update.zip` |
 | Windows x64 采集端 | `PulseHub-Agent-Windows-x64.zip` |
 | Linux x64 采集端 | `PulseHub-Agent-Linux-x64.zip` |
 
@@ -41,6 +42,41 @@ HUB_IP 是 Docker 宿主机的内网地址。HUB_ADMIN_PORT 和 HUB_REPORT_PORT 
 登录默认显示真实设备和 12 台带标记的示例设备。真实设备在前。混合模式的统计、图表、异常和矩阵均包含示例。将鼠标悬停在右上角细条并选择「只看真实设备」可过滤示例。手机直接点细条。浏览器会记住选择。示例只存在于页面，服务器数据库和接口只包含真实设备。
 
 Hub 运行在 Docker 里。每台 Windows 或 Linux 主机主动向 Hub 发起 TLS 1.3 双向认证连接。节点不需要开放入站端口。浏览器端 15 秒刷新一次。首页优先展示离线和告警，状态矩阵按服务和区域分别汇总，可以点击定位主机。
+
+## 上报链路与身份认证
+
+从 v1.2.0 起，Hub 之间可以按方向登记。每个 Hub 都能发送和接收，没有固定主从角色。箭头指向接收数据的一方。每条连接都要求双方验证证书。
+
+```mermaid
+flowchart BT
+    W1["Windows A"] -->|mTLS · TLS 1.3| H1["Hub 1 · 上海"]
+    L1["Linux A"] -->|mTLS · TLS 1.3| H1
+    L2["Linux B"] -->|mTLS · TLS 1.3| H1
+    W2["Windows B"] -->|mTLS · TLS 1.3| H2["Hub 2 · 北京"]
+    L3["Linux C"] -->|mTLS · TLS 1.3| H2
+    W3["Windows C"] -->|mTLS · TLS 1.3| H3["Hub 3 · 总部"]
+    H1 -->|mTLS · TLS 1.3| H3
+    H2 -->|mTLS · TLS 1.3| H3
+```
+
+设备通过 TLS 1.3 双向认证（mTLS）向所属 Hub 上报。每台设备使用独立证书，验证 Hub 的 CA 和服务身份。Hub 验证设备证书，并按证书中的节点 ID 检查设备是否仍在本域登记。内外网使用相同的认证规则。
+
+联邦方案采用逐跳认证。来源 Hub 验证本域设备，再用独立的联邦证书连接接收 Hub。接收 Hub 根据已验证的联邦证书确认来源域，按来源域和节点 ID 区分设备。接收 Hub 直接验证的是来源 Hub，设备身份由来源 Hub 担保。设备私钥和本域 CA 私钥留在原处。
+
+## Hub1 只把选中的设备发给 Hub3
+
+1. 两台 Hub 都升级到 v1.2.0 或更高版本。Hub1 能访问 Hub3 的上报端口即可，默认 TCP 19443。管理端口 18443 留在内网。
+2. 登录 Hub3，打开「Hub 互联 → 接收设备 → 生成登记文件」。发送方名称填 Hub1，本 Hub 的上报地址填 Hub1 能访问的 Hub3 地址，例如 https://10.0.0.3:19443 。跨网时填写 Hub3 的公网入口，不加路径。
+3. 下载 federation.json，通过安全渠道交给 Hub1。文件含专属私钥，只交给一个发送方，不要放进 Git。导入后删除多余副本。
+4. 登录 Hub1，打开「Hub 互联 → 发送设备 → 导入登记文件」。接收方名称填 Hub3，导入文件，核对目标，勾选要共享的本地设备，点「开始共享」。Hub1 无需配置「接收设备」。
+5. 回到 Hub3 刷新，看到「同步正常」后点「查看设备」。接收的设备标明来源，只读且不能再转发。反向共享时交换双方，另做一次登记。
+
+每条登记只授权一个方向。要让 Hub2 也发给 Hub3，请在 Hub3 为 Hub2 单独生成一份文件。无需在 `.env` 设置角色或全局接收开关。控制台将登记和选择保存在各自的 `data/federation.json`，接收快照在 `data/peer-*.json`。下载的登记文件是导入凭据，不要用它覆盖服务器的数据文件。
+
+- 每个接收方最多选择 64 台本域真实设备。示例和其他 Hub 发来的设备不能勾选。新增设备默认不共享。
+- 建立连接后立即尝试发送最新快照，随后每 30 秒同步名称、服务、区域、采样时间、资源指标和最新磁盘明细。按原采样时间补发共享期间最近 24 小时的趋势。请保持两端系统时间同步。
+- 90 秒没有收到来源 Hub 的同步时，接收方显示「来源失联」，避免把整批设备误判为离线。来源恢复后自动刷新。
+- Hub1 在「选择设备」中取消勾选并保存，下次成功同步时 Hub3 会删除对应设备和历史。直接「断开」仅停止发送，Hub3 可能保留最后一份快照。Hub3 点「撤销」立即使该登记失效，并移除本机保存的该来源数据。凭据泄露或到期时请撤销旧登记，在两端重新登记。
 
 ## 接入一台服务器
 
@@ -89,13 +125,25 @@ sudo journalctl -u pulse-agent -n 10
 - 每个 Hub 独立 CA，采集端只信任配置中的 CA 及固定 TLS 身份 pulsehub.internal，无需外部 DNS 证书。Hub 服务证书在启动时签发。节点证书和服务证书有效期两年，CA 十年。到期前重启 Hub 更新服务证书，并通过新节点配置轮换采集凭据。节点丢失或泄露时点详情「撤销凭据并移除」，该操作同时移除历史。没有自动续签。
 - 管理密钥泄露时停止 Hub，在受控环境中将 data/hub.json 的 Token 换成新的 32 字节随机数的小写十六进制表示，保留文件属主和权限，重新启动并检查已有注册。
 
+## 更新已有 Docker Hub
+
+先备份原目录的 `.env` 和 `data/`。将 `PulseHub-Hub-Update.zip` 中的 `compose.yaml` 和 `image/` 覆盖到原目录，进入该目录执行
+
+~~~sh
+sudo docker compose config --quiet
+sudo docker compose up -d --build
+sudo docker compose ps
+~~~
+
+在浏览器按 Ctrl+F5。启用互联只需要更新参与的 Hub，Windows 和 Linux 采集端继续使用原来的 `agent.json`。
+
 ## 从 v1.0.0 升级
 
 先更新 Hub，保留原来的 `.env` 和 `data/`。更新后再按系统替换客户端程序，保留每台机器原有的 `agent.json`。旧 Hub 会拒绝包含多盘明细的新上报。前台运行的客户端先按 Ctrl+C 停止，替换程序后重新启动。已安装为系统服务或计划任务的客户端请按新版包内「先读我.txt」的升级步骤操作。
 
 ## 从源代码构建
 
-需要 Go 1.23 或更高版本和 Python 3。下列命令在项目根目录执行。打包后，`dist/` 中有三个部署包，`build/` 中包含本地预览和构建产物。离线预览直接打开 `build/preview.html`。
+需要 Go 1.23 或更高版本和 Python 3。下列命令在项目根目录执行。打包后，`dist/` 中有三个部署包，`build/` 中包含服务端更新包、预览和构建产物。离线预览直接打开 `build/preview.html`。
 
 源码根目录的 `compose.yaml` 和 `.env.example` 用于本机开发。发行包从 `deploy/hub/.env.example` 创建配置。真实的 `.env`、`agent.json` 和 `data/` 只保存在各自部署的机器上。
 
@@ -108,3 +156,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bui
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/pulse-agent-windows-amd64.exe ./cmd/agent
 python3 deploy/package.py
 ~~~
+
+## 许可证
+
+从 v1.2.0 起采用 [MIT 许可证](LICENSE)。历史版本以对应标签内的许可证为准。
