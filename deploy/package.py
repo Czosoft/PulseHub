@@ -74,7 +74,9 @@ hub = {
 for arch in ('amd64', 'arm64'):
     hub[f'image/hub-{arch}.tar.gz'] = hub_layer(arch)
 package('Hub-Docker', hub, dist)
-package('Hub-Update', {name: data for name, data in hub.items() if name != '.env'})
+update = {name: data for name, data in hub.items() if name != '.env'}
+update['先读我.txt'] = read('deploy/update.txt')
+package('Hub-Update', update)
 windows = {'先读我.txt':read('deploy/windows.txt')}
 linux = {'先读我.txt':read('deploy/linux.txt')}
 for n in ['build/pulse-agent-windows-amd64.exe','deploy/Start-Agent.cmd','deploy/Install-Agent.ps1']:

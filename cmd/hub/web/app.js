@@ -39,7 +39,8 @@ function example(Now=Math.floor(Date.now()/1000)){
  return [Math.max(3,Math.min(95,Math.min(CPU,55)+wave*8+Math.cos(j+x)*6+((i+4)%19<3?18:0))),Math.min(85,Memory)+Math.sin(x*.23)*4+wave*2+Math.sin(j+x),Disk+Math.sin(x*.26)*1.6]
  })
  const win=j%3===1
- const Volumes=[[win?'D:':'/data',1024,Disk],[win?'C:':'/',128,Disk-12],[win?'E:':'/backup',512,Disk-20]].map(([Path,gib,pct])=>({Path,Total:gib*2**30,Available:Math.round(gib*2**30*(100-pct)/100)}))
+ const drives=win?[['D:',1024,Disk],['C:',128,Disk-12],['F:',512,Disk-20],['G:',256,Disk-6]]:[['/data',1024,Disk],['/',128,Disk-12],['/backup',512,Disk-20]]
+ const Volumes=drives.sort((a,b)=>b[2]-a[2]).map(([Path,gib,pct])=>({Path,Total:gib*2**30,Available:Math.round(gib*2**30*(100-pct)/100)}))
  return {ID:'example-'+j,Example:true,Name,Region,Service,State,Trend,Last:{At:Now-age,CPU,Memory,Disk,Volumes,OS:win?'windows':'linux',Uptime:546103+j*115964},Hours:Array.from({length:24},(_,i)=>i===23?State:(i===11&&j===0||i===17&&j===4)?'warn':'ok')}
  })}
 }
@@ -96,6 +97,25 @@ function applySource(){
 }
 const diskName=m=>m.Volumes?.[0]?.Path||'系统盘'
 const desc=n=>n.State==='down'?'已中断上报 '+ago(now-n.Last.At).slice(0,-1):keys.map((k,i)=>n.Last[k]>=90?(k==='Disk'?diskName(n.Last):names[i])+' '+value(n.Last[k]):'').filter(Boolean).join(' · ')
+const volumeUsage=v=>100*(v.Total-v.Available)/v.Total
+function usageBar(pct,index,path=''){
+ const label=esc(path)
+ return `<div class="meter${pct>=90?' high':''}">${path?`<bdi title="${label}">${label}</bdi>`:''}<span class="track" aria-hidden="true"><i style="width:${pct}%;background:${pct>=90?'#e29927':colors[index]}"></i></span><span>${value(pct)}</span></div>`
+}
+function resourceCells(n){
+ const m=n.State==='down'?null:n.Last
+ const volumes=m?.Volumes||[]
+ const systemPath=m?.OS==='windows'?(m.SystemDrive||'C:'):'/'
+ const system=volumes.find(v=>v.Path===systemPath)
+ const others=volumes.filter(v=>v!==system).sort((a,b)=>a.Path.localeCompare(b.Path,'en',{numeric:true}))
+ const empty='<span class="muted">—</span>'
+ const systemBar=system?usageBar(volumeUsage(system),2,system.Path):m&&!volumes.length?usageBar(m.Disk,2):empty
+ const business=others.map(v=>usageBar(volumeUsage(v),2,v.Path)).join('')
+ return `<td class="cpu" data-label="CPU">${m?usageBar(m.CPU,0):empty}</td>
+ <td class="memory" data-label="内存">${m?usageBar(m.Memory,1):empty}</td>
+ <td class="system" data-label="系统盘">${systemBar}</td>
+ <td class="business" data-label="综合业务区">${business||empty}</td>`
+}
 function table(){
  const q=$('#query').value.toLowerCase().trim(),r=$('#region').value,s=$('#status').value
  const rows=nodes.filter(n=>(!service||n.Service===service)&&(!r||n.Region===r)&&(!s||(s==='issue'?issue(n):n.State===s))&&(n.Name+' '+n.Service+' '+(n.Last?.OS||'')).toLowerCase().includes(q))
@@ -106,7 +126,7 @@ function table(){
  $('#list').innerHTML=rows.map(n=>{
  let m=n.Last
  return `<tr data-id="${n.ID}"><td><button class="node"><span class="symbol">${icon(m?.OS||'server')}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${esc(n.Service)} · ${m?m.OS==='linux'?'Linux':'Windows':'待接入'}</small></span></button></td><td>${esc(n.Region)}</td><td>${badge(n.State)}</td>
- ${keys.map((k,i)=>!m||n.State==='down'?'<td class="muted">—</td>':`<td><div class="meter"><span class="track"><i style="width:${m[k]}%;background:${m[k]>=90?'#e29927':colors[i]}"></i></span>${value(m[k])}</div>${k==='Disk'?`<small class="disk-name" title="${esc(diskName(m))}">${esc(diskName(m))}</small>`:''}</td>`).join('')}
+ ${resourceCells(n)}
  <td>${historyBar(n)}</td><td class="muted">${m?ago(now-m.At):'—'}</td><td>${icon('next')}</td></tr>`
  }).join('')
  $('#empty').hidden=!!rows.length
@@ -217,7 +237,7 @@ function diskDetails(n){
  const heading='<h2>磁盘使用情况<span>'+(n.State==='down'?'离线前最后一次上报':'')+'</span></h2>'
  if(!volumes?.length)return heading+'<p>系统盘 '+value(m.Disk)+'。升级采集端后可查看各盘容量。</p>'
  return heading+'<ul class="volumes">'+volumes.map(v=>{
-  const pct=100*(v.Total-v.Available)/v.Total,warning=pct>=90
+  const pct=volumeUsage(v),warning=pct>=90
   return `<li class="${warning?'high':''}"><div class="row"><bdi>${esc(v.Path)}</bdi><strong>${warning?'告警 · ':''}${pct<90?Math.min(89.9,Number(pct.toFixed(1))):Number(pct.toFixed(1))}%</strong></div>
   <div class="track"><i style="width:${pct}%;background:${warning?'#e29927':colors[2]}"></i></div>
   <small>可用 ${capacity(v.Available)} · 总计 ${capacity(v.Total)}</small></li>`

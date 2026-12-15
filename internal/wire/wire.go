@@ -21,6 +21,7 @@ type Metrics struct {
 	CPU, Memory, Disk float64
 	Uptime            int64
 	Volumes           []Volume `json:",omitempty"`
+	SystemDrive       string   `json:",omitempty"`
 }
 
 // Capacities are bytes available to the reporting account.
@@ -38,6 +39,9 @@ func (v Volume) Usage() float64 {
 
 // Keep the scalar for old reports and the existing hourly trend.
 func (m *Metrics) SummarizeVolumes() error {
+	if drive := m.SystemDrive; drive != "" && (m.OS != "windows" || len(drive) != 2 || drive[0] < 'A' || drive[0] > 'Z' || drive[1] != ':') {
+		return errors.New("invalid system drive")
+	}
 	if len(m.Volumes) == 0 {
 		return nil
 	}

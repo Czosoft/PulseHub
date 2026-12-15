@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"pulsehub/internal/wire"
+	"strings"
 	"syscall"
 	"time"
 	"unsafe"
@@ -44,6 +46,10 @@ func sample() (m wire.Metrics, err error) {
 	}
 	m.Memory = 100 * (1 - float64(mem.Free)/float64(mem.Total))
 	m.Volumes = volumes()
+	// Standard installations keep the v1.1.0 report format.
+	if drive := strings.ToUpper(os.Getenv("SystemDrive")); drive != "" && drive != "C:" {
+		m.SystemDrive = drive
+	}
 	if len(m.Volumes) == 0 {
 		return m, fmt.Errorf("no readable fixed drives")
 	}

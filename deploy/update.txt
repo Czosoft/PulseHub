@@ -1,0 +1,13 @@
+PulseHub 服务端更新包
+
+用于已有 .env 和 data/ 的 Docker Compose 实例。首次安装请使用 PulseHub-Hub-Docker.zip。
+
+1. 先备份现有 .env 和 data/。更新包不含这两项。
+2. 将包内的 compose.yaml 和 image/ 覆盖到原来的部署目录。
+3. 在原目录中执行
+   sudo docker compose config --quiet
+   sudo docker compose up -d --build
+   sudo docker compose ps
+4. 确认 hub 正在运行，浏览器按 Ctrl+F5 刷新。服务器列表会显示「系统盘」和「综合业务区」。
+
+使用 v1.1.0 的 Linux 或 Windows C 盘系统客户端无需升级。若 Windows 装在其他盘，请更新 Windows 客户端。v1.0.0 客户端需要升级才有多盘数据。保留每台机器原来的 agent.json。
