@@ -2,11 +2,14 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"pulsehub/internal/wire"
 	"testing"
+	"time"
 )
 
 func TestPrivateHub(t *testing.T) {
@@ -92,6 +95,47 @@ func TestPrivateHub(t *testing.T) {
 	loaded, e = openHub(dir)
 	if e != nil || len(loaded.db.Nodes) != 0 {
 		t.Fatal("revocation lost")
+	}
+}
+
+func TestMultiVolumeReport(t *testing.T) {
+	dir := t.TempDir()
+	h, err := openHub(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := &Node{ID: "test"}
+	h.db.Nodes[n.ID] = n
+	if err = h.persist(); err != nil {
+		t.Fatal(err)
+	}
+	post := func(body string, want int) {
+		req := httptest.NewRequest("POST", "https://hub/report", bytes.NewBufferString(body))
+		leaf := &x509.Certificate{}
+		leaf.Subject.CommonName = n.ID
+		req.TLS = &tls.ConnectionState{VerifiedChains: [][]*x509.Certificate{{leaf}}}
+		res := httptest.NewRecorder()
+		h.report(res, req)
+		if res.Code != want {
+			t.Fatalf("report got %d, want %d", res.Code, want)
+		}
+	}
+	post(`{"OS":"linux","CPU":1,"Memory":5,"Disk":10,"Volumes":[{"Path":"/","Total":10,"Available":11}]}`, 400)
+	post(`{"OS":"linux","CPU":1,"Memory":5,"Disk":10,"Volumes":[{"Path":"/","Total":100,"Available":90},{"Path":"/data","Total":200,"Available":20}]}`, 204)
+	if n.Last.Disk != 90 || n.Last.Volumes[0].Path != "/data" || state(n.Last, n.Last.At) != "warn" {
+		t.Fatalf("ignored data volume: %+v", n.Last)
+	}
+	next := Point{At: time.Now().Unix() + 30, Metrics: wire.Metrics{OS: "linux", Disk: 25, Volumes: []wire.Volume{{Path: "/", Total: 100, Available: 75}}}}
+	if err = h.append(n, next); err != nil {
+		t.Fatal(err)
+	}
+	reloaded, err := openHub(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n = reloaded.db.Nodes[n.ID]
+	if len(n.Last.Volumes) != 1 || n.Last.Volumes[0].Path != "/" || n.History[0].Disk != 90 || n.History[0].Volumes != nil || view(n, next.At, 3600).Hours[23] != "warn" {
+		t.Fatal("latest volumes or earlier threshold crossing lost after restart")
 	}
 }
 func TestMissingData(t *testing.T) {

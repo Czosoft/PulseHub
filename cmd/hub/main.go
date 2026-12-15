@@ -23,7 +23,12 @@ import (
 var web embed.FS
 
 func decode(w http.ResponseWriter, r *http.Request, dst any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	limit := int64(4096)
+	if _, ok := dst.(*wire.Metrics); ok {
+		// Allow for JSON escaping of the bounded mount paths.
+		limit = 256 << 10
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if dec.Decode(dst) != nil {
@@ -47,6 +52,10 @@ func (h *Hub) report(w http.ResponseWriter, r *http.Request) {
 	m.Memory = -1
 	m.Disk = -1
 	if !decode(w, r, &m) {
+		return
+	}
+	if len(m.Volumes) > wire.MaxVolumes || m.SummarizeVolumes() != nil {
+		w.WriteHeader(400)
 		return
 	}
 	if (m.OS != "windows" && m.OS != "linux") || m.Uptime < 0 || m.CPU < 0 || m.CPU > 100 || m.Memory < 0 || m.Memory > 100 || m.Disk < 0 || m.Disk > 100 {

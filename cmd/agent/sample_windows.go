@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"pulsehub/internal/wire"
 	"syscall"
 	"time"
@@ -44,21 +43,36 @@ func sample() (m wire.Metrics, err error) {
 		return m, e
 	}
 	m.Memory = 100 * (1 - float64(mem.Free)/float64(mem.Total))
-	drive := os.Getenv("SystemDrive")
-	if drive == "" {
-		drive = "C:"
+	m.Volumes = volumes()
+	if len(m.Volumes) == 0 {
+		return m, fmt.Errorf("no readable fixed drives")
 	}
-	path, err := syscall.UTF16PtrFromString(drive + "\\")
-	if err != nil {
-		return
-	}
-	var total, free uint64
-	r, _, e = kernel.NewProc("GetDiskFreeSpaceExW").Call(uintptr(unsafe.Pointer(path)), 0, uintptr(unsafe.Pointer(&total)), uintptr(unsafe.Pointer(&free)))
-	if r == 0 {
-		return m, e
-	}
-	m.Disk = 100 * (1 - float64(free)/float64(total))
 	ticks, _, _ := kernel.NewProc("GetTickCount64").Call()
 	m.Uptime = int64(ticks / 1000)
 	return
+}
+
+func volumes() []wire.Volume {
+	mask, _, _ := kernel.NewProc("GetLogicalDrives").Call()
+	driveType := kernel.NewProc("GetDriveTypeW")
+	space := kernel.NewProc("GetDiskFreeSpaceExW")
+	const fixed = 3
+	var out []wire.Volume
+	for i := 0; i < 26; i++ {
+		if mask&(1<<i) == 0 {
+			continue
+		}
+		name := string(rune('A'+i)) + ":"
+		path, _ := syscall.UTF16PtrFromString(name + "\\")
+		kind, _, _ := driveType.Call(uintptr(unsafe.Pointer(path)))
+		if kind != fixed {
+			continue
+		}
+		v := wire.Volume{Path: name}
+		ok, _, _ := space.Call(uintptr(unsafe.Pointer(path)), uintptr(unsafe.Pointer(&v.Available)), uintptr(unsafe.Pointer(&v.Total)), 0)
+		if ok != 0 && v.Total > 0 && v.Available <= v.Total {
+			out = append(out, v)
+		}
+	}
+	return out
 }

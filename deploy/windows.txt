@@ -1,5 +1,11 @@
 Windows x64  |  采集端
 
+自动采集所有可读取的本地固定盘符。先升级 Hub，再更新客户端，保留原来的 agent.json。
+前台运行时按 Ctrl+C 停止，替换 exe 后重新启动。已安装计划任务的设备请在新版解压目录以管理员身份打开 PowerShell，依次执行
+  Stop-ScheduledTask -TaskName "PulseHub Agent"
+  Copy-Item .\pulse-agent-windows-amd64.exe "$env:ProgramData\PulseHub\pulse-agent-windows-amd64.exe" -Force
+  Start-ScheduledTask -TaskName "PulseHub Agent"
+
 1. 解压到单独目录。登录 Hub 管理页，点「添加服务器」，为这台主机下载 agent.json。
    按采集端所在网络选择可达的内网或公网地址。
    把 agent.json 放到 Start-Agent.cmd 旁边。检查浏览器是否将文件另存为 agent (1).json。

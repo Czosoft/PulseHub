@@ -111,6 +111,15 @@ tbody tr:hover{background:#f6fbfa}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 9px;font-size:12px}
 .badge:before{background:currentColor;width:6px;height:6px}
 .meter{display:flex;gap:9px;align-items:center}
+.disk-name{display:block;max-width:105px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px}
+.issue span small{overflow-wrap:anywhere}
+.volumes{list-style:none;margin:10px 0 22px;padding:0}
+.volumes li+li{margin-top:13px}
+.volumes bdi{overflow-wrap:anywhere;white-space:pre-wrap;font-weight:600}
+.volumes .high strong{color:var(--warn)}
+.volumes strong{white-space:nowrap;font-weight:600}
+.volumes .track{display:block;width:100%;margin:5px 0}
+.volumes small{display:block;font-size:12px}
 .track{background:#eaf0f2;width:clamp(38px,4.2vw,70px);border-radius:3px;height:6px;overflow:hidden}
 .track i{display:block;height:100%;border-radius:3px}
 .history{display:flex;gap:2px;align-items:center}
@@ -180,6 +189,7 @@ select{max-width:32%;padding:0 4px;font-size:12px}
 .node .symbol,.track{display:none}.node strong,.node small{max-width:26vw;font-size:12px}
 .badge{padding:3px 5px;gap:4px;font-size:11px}
 #fleet td{font-size:12px}
+.disk-name{max-width:54px;font-size:11px}
 .issue strong{max-width:42vw}
 }
 @media(max-width:380px){#fleet :is(th,td):nth-child(6){display:none}#period button{padding:4px}.legend{font-size:11px}}

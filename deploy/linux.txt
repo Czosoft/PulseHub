@@ -1,5 +1,11 @@
 Linux x86_64  |  采集端
 
+自动采集根目录和可读取的本地独立挂载点，例如 /data。先升级 Hub，再更新客户端，保留原来的 agent.json。
+前台运行时按 Ctrl+C 停止，替换程序后重新启动。已安装 systemd 服务的设备在新版解压目录依次执行
+  sudo systemctl stop pulse-agent
+  sudo install -m 755 pulse-agent-linux-amd64 /opt/pulsehub/pulse-agent-linux-amd64
+  sudo systemctl start pulse-agent
+
 1. 解压到单独目录。登录 Hub 管理页，点「添加服务器」，为这台主机下载 agent.json。
    按采集端所在网络选择可达的内网或公网地址。
    将配置安全传到本目录。文件包含私钥，请执行 chmod 600 agent.json。

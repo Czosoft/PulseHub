@@ -20,6 +20,12 @@ func report(client *http.Client, endpoint string) error {
 		return err
 	}
 	m.OS = runtime.GOOS
+	if err := m.SummarizeVolumes(); err != nil {
+		return err
+	}
+	if len(m.Volumes) > wire.MaxVolumes {
+		m.Volumes = m.Volumes[:wire.MaxVolumes]
+	}
 	data, err := json.Marshal(m)
 	if err != nil {
 		return err

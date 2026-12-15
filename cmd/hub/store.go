@@ -93,6 +93,12 @@ func (h *Hub) append(n *Node, p Point) error {
 	for len(history) > 0 && (history[0].At < p.At-86400 || len(history) >= 4321) {
 		history = history[1:]
 	}
+	// Only the latest snapshot needs per-volume details. Preserve the old
+	// in-memory snapshot if writing the replacement fails.
+	if len(history) > 0 && history[len(history)-1].Volumes != nil {
+		history = append(make([]Point, 0, len(history)+1), history...)
+		history[len(history)-1].Volumes = nil
+	}
 	history = append(history, p)
 	if e := save(h.file(n), history); e != nil {
 		return e

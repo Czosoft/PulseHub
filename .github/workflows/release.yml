@@ -40,3 +40,9 @@ jobs:
             dist/PulseHub-Hub-Docker.zip \
             dist/PulseHub-Agent-Windows-x64.zip \
             dist/PulseHub-Agent-Linux-x64.zip
+      - name: Verify published archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern '*.zip' --dir downloaded
+          diff -qr dist downloaded

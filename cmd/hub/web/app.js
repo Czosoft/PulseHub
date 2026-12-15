@@ -18,15 +18,15 @@ const offline=location.protocol==='file:'
 const demo=offline||new URLSearchParams(location.search).get('demo')==='1'
 let realOnly=!demo&&localStorage.getItem('pulse-real-only')==='yes'
 let realNodes=[],reportURL='',publicReportURL=''
-const labels={ok:'正常',warn:'告警',down:'离线',pending:'待接入'}, keys=['CPU','Memory','Disk'],names=['CPU','内存','系统盘'],colors=['#0ca67c','#4782da','#9167cf']
+const labels={ok:'正常',warn:'告警',down:'离线',pending:'待接入'}, keys=['CPU','Memory','Disk'],names=['CPU','内存','磁盘最高'],colors=['#0ca67c','#4782da','#9167cf']
 let span=3600, now, nodes=[], service='', seq=0, token=sessionStorage.getItem('pulse')||''
 const ago=t=>t<60?t+' 秒前':t<3600?Math.floor(t/60)+' 分钟前':t<86400?Math.floor(t/3600)+' 小时前':Math.floor(t/86400)+' 天前'
 const time=t=>new Date(t*1000).toTimeString().slice(0,5)
 const average=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null
-const value=x=>x==null?'—':Math.round(x)+'%'
+const value=x=>x==null?'—':(x<90&&x>=89.5?'<90':Math.round(x))+'%'
 function example(Now=Math.floor(Date.now()/1000)){
  const rows=[
- ['db-prod-01','华东 · 上海','数据库',34,93,64,9],['web-us-02','美西 · 硅谷','Web 服务',23,45,39,750],['worker-sg-01','亚太 · 新加坡','任务调度',96,68,42,15],
+ ['db-prod-01','华东 · 上海','数据库',34,73,94,9],['web-us-02','美西 · 硅谷','Web 服务',23,45,39,750],['worker-sg-01','亚太 · 新加坡','任务调度',96,68,42,15],
  ['api-prod-01','华东 · 上海','API 服务',32,48,36,6],['web-hk-01','中国香港','Web 服务',26,61,48,18],['cache-prod-01','华北 · 北京','缓存服务',17,74,35,8],
  ['api-sg-02','亚太 · 新加坡','API 服务',51,55,32,3],['db-hk-02','中国香港','数据库',15,64,53,7],['web-prod-02','华东 · 上海','Web 服务',37,51,43,21],
  ['web-cn-01','华北 · 北京','Web 服务',28,59,39,6],['api-us-01','美西 · 硅谷','API 服务',46,61,44,13],['worker-cn-03','华北 · 北京','任务调度',34,53,36,8]]
@@ -38,7 +38,9 @@ function example(Now=Math.floor(Date.now()/1000)){
  let x=i+Math.log(span)*4, wave=Math.sin(x*.32)+Math.sin(x*.93)*.45+Math.cos(x*1.6)*.28
  return [Math.max(3,Math.min(95,Math.min(CPU,55)+wave*8+Math.cos(j+x)*6+((i+4)%19<3?18:0))),Math.min(85,Memory)+Math.sin(x*.23)*4+wave*2+Math.sin(j+x),Disk+Math.sin(x*.26)*1.6]
  })
- return {ID:'example-'+j,Example:true,Name,Region,Service,State,Trend,Last:{At:Now-age,CPU,Memory,Disk,OS:j%3===1?'windows':'linux',Uptime:546103+j*115964},Hours:Array.from({length:24},(_,i)=>i===23?State:(i===11&&j===0||i===17&&j===4)?'warn':'ok')}
+ const win=j%3===1
+ const Volumes=[[win?'D:':'/data',1024,Disk],[win?'C:':'/',128,Disk-12],[win?'E:':'/backup',512,Disk-20]].map(([Path,gib,pct])=>({Path,Total:gib*2**30,Available:Math.round(gib*2**30*(100-pct)/100)}))
+ return {ID:'example-'+j,Example:true,Name,Region,Service,State,Trend,Last:{At:Now-age,CPU,Memory,Disk,Volumes,OS:win?'windows':'linux',Uptime:546103+j*115964},Hours:Array.from({length:24},(_,i)=>i===23?State:(i===11&&j===0||i===17&&j===4)?'warn':'ok')}
  })}
 }
 async function api(path,method='GET',body){
@@ -92,7 +94,8 @@ function applySource(){
  $('#sources').textContent=demo?'示例数据':realOnly?'仅真实设备':realNodes.length+' 真实 · '+samples.length+' 示例'
  render()
 }
-const desc=n=>n.State==='down'?'已中断上报 '+ago(now-n.Last.At).slice(0,-1):keys.map((k,i)=>n.Last[k]>=90?names[i]+' '+value(n.Last[k]):'').filter(Boolean).join(' · ')
+const diskName=m=>m.Volumes?.[0]?.Path||'系统盘'
+const desc=n=>n.State==='down'?'已中断上报 '+ago(now-n.Last.At).slice(0,-1):keys.map((k,i)=>n.Last[k]>=90?(k==='Disk'?diskName(n.Last):names[i])+' '+value(n.Last[k]):'').filter(Boolean).join(' · ')
 function table(){
  const q=$('#query').value.toLowerCase().trim(),r=$('#region').value,s=$('#status').value
  const rows=nodes.filter(n=>(!service||n.Service===service)&&(!r||n.Region===r)&&(!s||(s==='issue'?issue(n):n.State===s))&&(n.Name+' '+n.Service+' '+(n.Last?.OS||'')).toLowerCase().includes(q))
@@ -103,7 +106,7 @@ function table(){
  $('#list').innerHTML=rows.map(n=>{
  let m=n.Last
  return `<tr data-id="${n.ID}"><td><button class="node"><span class="symbol">${icon(m?.OS||'server')}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${esc(n.Service)} · ${m?m.OS==='linux'?'Linux':'Windows':'待接入'}</small></span></button></td><td>${esc(n.Region)}</td><td>${badge(n.State)}</td>
- ${keys.map((k,i)=>!m||n.State==='down'?'<td class="muted">—</td>':`<td><div class="meter"><span class="track"><i style="width:${m[k]}%;background:${m[k]>=90?'#e29927':colors[i]}"></i></span>${value(m[k])}</div></td>`).join('')}
+ ${keys.map((k,i)=>!m||n.State==='down'?'<td class="muted">—</td>':`<td><div class="meter"><span class="track"><i style="width:${m[k]}%;background:${m[k]>=90?'#e29927':colors[i]}"></i></span>${value(m[k])}</div>${k==='Disk'?`<small class="disk-name" title="${esc(diskName(m))}">${esc(diskName(m))}</small>`:''}</td>`).join('')}
  <td>${historyBar(n)}</td><td class="muted">${m?ago(now-m.At):'—'}</td><td>${icon('next')}</td></tr>`
  }).join('')
  $('#empty').hidden=!!rows.length
@@ -121,7 +124,7 @@ function render(){
  $('#summary').innerHTML=['all','ok','warn','down'].map((s,i)=>`<button data-state="${i?s:''}"><span class="symbol ${s}">${icon(i?s:'server')}</span><span><small>${['服务器总数','运行正常','资源告警','已离线'][i]}</small><b>${i?nodes.filter(n=>n.State===s).length:nodes.length}</b></span></button>`).join('')
  const issues=nodes.filter(issue)
  $('#alertCount').textContent=issues.length;$('#allAlerts').hidden=!issues.length
- $('#issues').innerHTML=issues.slice(0,3).map(n=>`<button class="issue" data-id="${n.ID}"><span class="symbol ${n.State}">${icon(n.State)}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${desc(n)}</small></span><small>${esc(n.Service)}</small>${icon('next')}</button>`).join('')||'<div class="empty">'+(nodes.some(n=>n.Last)?'当前没有资源告警或离线服务器':'等待首次上报')+'</div>'
+ $('#issues').innerHTML=issues.slice(0,3).map(n=>`<button class="issue" data-id="${n.ID}"><span class="symbol ${n.State}">${icon(n.State)}</span><span><strong>${mark(n)}${esc(n.Name)}</strong><small>${esc(desc(n))}</small></span><small>${esc(n.Service)}</small>${icon('next')}</button>`).join('')||'<div class="empty">'+(nodes.some(n=>n.Last)?'当前没有资源告警或离线服务器':'等待首次上报')+'</div>'
  chart($('#chart'),nodes)
  const regions=[...new Set(nodes.map(n=>n.Region))].sort(),services=[...new Set(nodes.map(n=>n.Service))].sort(),selected=$('#region').value
  $('#region').innerHTML='<option value="">全部区域</option>'+regions.map(r=>'<option>'+esc(r)+'</option>').join('')
@@ -203,10 +206,27 @@ function editNode(n){
   }
  }
 }
+function capacity(bytes){
+ const units=['B','KiB','MiB','GiB','TiB','PiB','EiB']
+ let i=0
+ while(bytes>=1024&&i<units.length-1){bytes/=1024;i++}
+ return Number(bytes.toFixed(bytes<10?2:1))+' '+units[i]
+}
+function diskDetails(n){
+ const m=n.Last,volumes=m.Volumes
+ const heading='<h2>磁盘使用情况<span>'+(n.State==='down'?'离线前最后一次上报':'')+'</span></h2>'
+ if(!volumes?.length)return heading+'<p>系统盘 '+value(m.Disk)+'。升级采集端后可查看各盘容量。</p>'
+ return heading+'<ul class="volumes">'+volumes.map(v=>{
+  const pct=100*(v.Total-v.Available)/v.Total,warning=pct>=90
+  return `<li class="${warning?'high':''}"><div class="row"><bdi>${esc(v.Path)}</bdi><strong>${warning?'告警 · ':''}${pct<90?Math.min(89.9,Number(pct.toFixed(1))):Number(pct.toFixed(1))}%</strong></div>
+  <div class="track"><i style="width:${pct}%;background:${warning?'#e29927':colors[2]}"></i></div>
+  <small>可用 ${capacity(v.Available)} · 总计 ${capacity(v.Total)}</small></li>`
+ }).join('')+'</ul>'
+}
 function detail(n){
  const m=n.Last
  show(n.Name,`<p>${mark(n)}${badge(n.State)}　${esc(n.Region)} / ${esc(n.Service)}</p>
- ${m?`<dl><dt>操作系统</dt><dd>${m.OS==='linux'?'Linux':'Windows'}</dd><dt>最后上报</dt><dd>${new Date(m.At*1000).toLocaleString()}</dd><dt>采样时已运行</dt><dd>${Math.floor(m.Uptime/86400)} 天 ${Math.floor(m.Uptime/3600)%24} 小时</dd></dl><h2>资源趋势 · 近 ${span/3600} 小时</h2><div id="single"></div><p>近 24 小时 · 每格一小时</p>${historyBar(n)}<p>绿色表示采样正常，橙色表示出现告警，红色表示整小时未上报，灰色表示无数据。</p>`:'<p>请使用下载的配置文件启动采集端。</p>'}
+ ${m?`<dl><dt>操作系统</dt><dd>${m.OS==='linux'?'Linux':'Windows'}</dd><dt>最后上报</dt><dd>${new Date(m.At*1000).toLocaleString()}</dd><dt>采样时已运行</dt><dd>${Math.floor(m.Uptime/86400)} 天 ${Math.floor(m.Uptime/3600)%24} 小时</dd></dl>${diskDetails(n)}<h2>资源趋势 · 近 ${span/3600} 小时</h2><div id="single"></div><p>近 24 小时 · 每格一小时</p>${historyBar(n)}<p>绿色表示采样正常，橙色表示出现告警，红色表示整小时未上报，灰色表示无数据。</p>`:'<p>请使用下载的配置文件启动采集端。</p>'}
  <p>任一资源使用率达到 90% 时告警。连续 90 秒没有上报时标记为离线。</p>${n.Example?'':'<button class="danger" id="delete">撤销凭据并移除</button>'}`)
  if(m)chart($('#single'),[n])
  if(n.Example)return
