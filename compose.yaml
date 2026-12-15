@@ -1,0 +1,20 @@
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: ${HUB_DOCKERFILE:-Dockerfile}
+    command: ["-admin", ":8080", "-ingest", ":9443"]
+    environment:
+      PULSE_REPORT_URL: "${PULSE_REPORT_URL:-}"
+      PULSE_PUBLIC_REPORT_URL: "${PULSE_PUBLIC_REPORT_URL:-}"
+    ports:
+      - "127.0.0.1:${HUB_ADMIN_PORT:-8080}:8080"
+      - "${HUB_BIND:-127.0.0.1}:${HUB_REPORT_PORT:-9443}:9443"
+    volumes:
+      - hub-data:/data
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  hub-data:

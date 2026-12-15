@@ -1,0 +1,18 @@
+[Unit]
+Description=PulseHub host metrics
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/opt/pulsehub/pulse-agent-linux-amd64 -config %d/agent.json
+DynamicUser=yes
+LoadCredential=agent.json:/etc/pulsehub/agent.json
+Restart=always
+RestartSec=10s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

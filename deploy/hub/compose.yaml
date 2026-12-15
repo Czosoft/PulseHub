@@ -1,0 +1,41 @@
+name: ${COMPOSE_PROJECT_NAME:?Missing .env - set COMPOSE_PROJECT_NAME}
+services:
+  init-data:
+    image: ${COMPOSE_PROJECT_NAME}-hub
+    pull_policy: never
+    command: ["-init-data"]
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    cap_drop: ["ALL"]
+    cap_add: ["CHOWN"]
+    security_opt: ["no-new-privileges:true"]
+    volumes: &hub-data
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: true
+  hub:
+    image: ${COMPOSE_PROJECT_NAME}-hub
+    pull_policy: never
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      context: ./image
+      args:
+        HUB_ARCH: "${HUB_ARCH:?Set HUB_ARCH in .env}"
+    command: ["-admin", ":8080", "-ingest", ":9443"]
+    environment:
+      PULSE_ADMIN_IP: "${HUB_IP:?Set HUB_IP in .env}"
+      PULSE_REPORT_URL: "https://${HUB_IP}:${HUB_REPORT_PORT:?Set HUB_REPORT_PORT in .env}"
+      PULSE_PUBLIC_REPORT_URL: "${HUB_PUBLIC_IP:+https://${HUB_PUBLIC_IP}:${HUB_PUBLIC_PORT:-${HUB_REPORT_PORT}}}"
+    ports:
+      - "${HUB_IP}:${HUB_ADMIN_PORT:?Set HUB_ADMIN_PORT in .env}:8080"
+      - "${HUB_IP}:${HUB_REPORT_PORT}:9443"
+    volumes: *hub-data
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]

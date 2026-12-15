@@ -1,0 +1,5 @@
+FROM scratch
+COPY --chmod=755 build/pulse-hub-linux-amd64 /hub
+COPY --chown=10001:10001 deploy/volume/ /data/
+USER 10001:10001
+ENTRYPOINT ["/hub"]

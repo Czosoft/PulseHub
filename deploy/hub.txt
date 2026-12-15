@@ -1,0 +1,35 @@
+PulseHub 服务端  |  Linux Docker Compose v2
+
+把整个 Hub-Docker 目录复制到服务器，包含隐藏文件 .env 和 image 目录。
+也可以在空目录中解压 PulseHub-Hub-Docker.zip。无需安装脚本、Go 或在线拉取基础镜像。
+
+首次部署
+  进入 compose.yaml 所在目录，用 ls -a 确认 .env 存在。
+  编辑 .env，将 HUB_IP 从 127.0.0.1 改为服务器的内网 IPv4。ARM64 请改 HUB_ARCH=arm64。
+  首次启动会自动创建 ./data。init-data 完成后正常退出，hub 持续运行。
+  docker compose config
+  docker compose up -d --build
+  docker compose exec hub /hub fingerprint
+  docker compose exec hub /hub token
+
+  管理页 https://<内网IP>:18443/ 。首次登录先核对自签名证书 SHA-256 指纹，再输入管理密钥。
+  点「添加服务器」，按客户端网络选内网或外网。每台主机下载独立的 agent.json。
+  点真实设备名称，再点「编辑信息」即可修改服务器名称、所属服务和区域。原客户端配置和历史记录继续有效。
+  内网直连 HUB_IP:HUB_REPORT_PORT。公网网关做 TCP 直通转发 HUB_PUBLIC_IP:HUB_PUBLIC_PORT → HUB_IP:HUB_REPORT_PORT。
+  管理端口 18443 留在内网。无公网入口时，把 .env 的 HUB_PUBLIC_IP 留空。
+
+部署到其他机器
+  每台机器使用相同的 compose.yaml 和 image，只编辑各自的 .env。
+  HUB_IP 填宿主机实际拥有的内网 IPv4，HUB_PUBLIC_IP 填对应的外部地址。
+  如果共用一个公网 IP，每台 Hub 使用不同的 HUB_PUBLIC_PORT，并分别设置网关 TCP 转发。
+  在同一 Docker 主机上运行多个实例时，还需要独立的 COMPOSE_PROJECT_NAME 和不冲突的监听地址或端口。
+  请为每套独立实例单独复制一个目录。新建实例请从发行包复制，不能把其他实例的 data/ 一起复制。
+  实例运行数据全部保存在当前目录的 data/，包括证书、管理密钥和设备历史。Docker 镜像和容器日志仍由 Docker 管理。
+
+更新和备份
+  仅修改地址或端口后执行 docker compose up -d。修改架构或替换程序后执行 docker compose up -d --build。
+  更新时保留服务器的 .env 和 data/，只替换 compose.yaml 和 image 目录。
+  备份前先 docker compose stop，连同 .env 备份 data/ 并保留权限，备份后 docker compose start。
+  上报地址变化时，已配置的客户端要更新 agent.json 中的 Endpoint，保留结尾 /report 并重启采集端。
+  此版本不会自动导入旧版 Docker 命名卷。空 data/ 启动会创建全新密钥和证书。
+  如 Docker 需要管理员权限，请在 docker 命令前加 sudo。

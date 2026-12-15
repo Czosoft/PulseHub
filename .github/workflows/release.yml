@@ -1,0 +1,42 @@
+name: Release PulseHub
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Test and package
+        run: |
+          go test ./...
+          mkdir -p build
+          for arch in amd64 arm64; do
+            GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "build/pulse-hub-linux-$arch" ./cmd/hub
+          done
+          GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/pulse-agent-linux-amd64 ./cmd/agent
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/pulse-agent-windows-amd64.exe ./cmd/agent
+          python3 deploy/package.py
+      - name: Publish deployment packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "PulseHub $GITHUB_REF_NAME" --notes-file .github/release-notes.md \
+            dist/PulseHub-Hub-Docker.zip \
+            dist/PulseHub-Agent-Windows-x64.zip \
+            dist/PulseHub-Agent-Linux-x64.zip

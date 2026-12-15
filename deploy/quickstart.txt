@@ -1,0 +1,22 @@
+PulseHub x64  |  先选角色，再启动
+
+只看界面
+  双击 preview.html，直接查看离线示例，不需要安装。真实数据请进入管理页。
+
+管理服务器（只部署一次）
+  整个复制 Hub-Docker 目录，包含隐藏文件 .env 和 image 目录。每台服务器只需修改自己的 .env。
+  在 Hub-Docker 目录执行 docker compose up -d --build。首次启动自动创建 data/。每台 Hub 保留自己的 data/ 和 .env。
+  查看证书指纹 docker compose exec hub /hub fingerprint
+  查看登录密钥 docker compose exec hub /hub token
+  管理页为 https://<内网IP>:18443/ 。外网接入仅需转发 TCP 上报端口，默认 19443。
+  详见 Hub-Docker 内的「先读我.txt」。
+
+被监控的服务器（每台选一个）
+  Windows x64    复制 Agent-Windows-x64，放入 agent.json，双击 Start-Agent.cmd。
+  Linux x64      复制 Agent-Linux-x64，放入 agent.json，执行 sh start-agent.sh。
+  两个客户端均不需要 Docker。各自目录内的「先读我.txt」包含开机启动方式。
+
+获取 agent.json
+  登录真实管理页，点「添加服务器」。每台机器各下载一份，文件名保持 agent.json。
+  每份配置含该机器的独立私钥，因此压缩包不包含预设的 agent.json。
+  填写远程上报地址时，请使用 Hub 的可达 IP 和上报端口。127.0.0.1 只能指向当前机器。

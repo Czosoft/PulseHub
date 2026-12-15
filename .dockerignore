@@ -1,0 +1,12 @@
+**
+!cmd/
+!cmd/hub/
+!cmd/hub/**
+!go.mod
+!internal/
+!internal/**
+!build/
+!build/pulse-hub-linux-amd64
+!deploy/
+!deploy/volume/
+!deploy/volume/.keep

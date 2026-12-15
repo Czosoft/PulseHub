@@ -1,0 +1,20 @@
+Windows x64  |  采集端
+
+1. 解压到单独目录。登录 Hub 管理页，点「添加服务器」，为这台主机下载 agent.json。
+   按采集端所在网络选择可达的内网或公网地址。
+   把 agent.json 放到 Start-Agent.cmd 旁边。检查浏览器是否将文件另存为 agent (1).json。
+   配置包含私钥，限制该目录的读取权限。
+
+2. 临时运行
+   双击 Start-Agent.cmd。看到 Hub accepted report (mTLS) 即表示上报成功。
+   保持窗口开启。按 Ctrl+C 可停止。仅测试一次可在本目录 PowerShell 中执行
+   .\Start-Agent.cmd -once
+
+3. 自动运行（可选）
+   先停止前台采集。在本目录以管理员身份打开 PowerShell，执行
+   .\Install-Agent.ps1
+   脚本将程序和配置复制到 ProgramData\PulseHub，创建并启动计划任务 PulseHub Agent。
+   检查任务可用 Get-ScheduledTask -TaskName "PulseHub Agent"
+   确认控制台已收到上报后，妥善保管或移除下载目录中的私钥副本。
+
+每 30 秒上报一次。短时间重复运行可能出现 429，请等 30 秒再试。连接失败时核对上报地址和端口。远程主机不能填 127.0.0.1。

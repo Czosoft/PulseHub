@@ -1,0 +1,5 @@
+FROM scratch
+ARG HUB_ARCH
+ADD hub-${HUB_ARCH}.tar.gz /
+USER 10001:10001
+ENTRYPOINT ["/hub"]

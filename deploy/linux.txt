@@ -1,0 +1,20 @@
+Linux x86_64  |  采集端
+
+1. 解压到单独目录。登录 Hub 管理页，点「添加服务器」，为这台主机下载 agent.json。
+   按采集端所在网络选择可达的内网或公网地址。
+   将配置安全传到本目录。文件包含私钥，请执行 chmod 600 agent.json。
+
+2. 临时运行
+   sh start-agent.sh
+   看到 Hub accepted report (mTLS) 即表示上报成功。按 Ctrl+C 可停止。
+   只发一次可执行 sh start-agent.sh -once。
+
+3. 自动运行（可选，使用 systemd 247 或更高版本）
+   先停止前台采集，在本目录运行
+   sudo sh install-agent.sh
+   sudo systemctl status pulse-agent
+   sudo journalctl -u pulse-agent -n 10
+   安装位置为 /opt/pulsehub 和 /etc/pulsehub。确认控制台收到数据后妥善保管或移除下载目录中的私钥副本。
+   如需停止并取消开机启动，执行 sudo systemctl disable --now pulse-agent。
+
+每 30 秒上报一次。短时间重复运行可能出现 429，请等 30 秒再试。连接失败时核对上报地址和端口。远程主机不能填 127.0.0.1。
