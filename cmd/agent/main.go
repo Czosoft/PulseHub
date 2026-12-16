@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -14,7 +15,12 @@ import (
 	"time"
 )
 
-func report(client *http.Client, endpoint string) error {
+type agent struct {
+	client   *http.Client
+	endpoint string
+}
+
+func (a *agent) report(ctx context.Context) error {
 	m, err := sample()
 	if err != nil {
 		return err
@@ -30,7 +36,12 @@ func report(client *http.Client, endpoint string) error {
 	if err != nil {
 		return err
 	}
-	res, err := client.Post(endpoint, "application/json", bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, "POST", a.endpoint, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := a.client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -40,43 +51,90 @@ func report(client *http.Client, endpoint string) error {
 	}
 	return nil
 }
-func main() {
-	path := flag.String("config", "agent.json", "node credentials")
-	once := flag.Bool("once", false, "report once and exit")
-	flag.Parse()
+
+func loadAgent(path string) (*agent, error) {
 	var c wire.Config
-	data, e := os.ReadFile(*path)
+	data, e := os.ReadFile(path)
 	if e != nil {
-		log.Fatal(e)
+		return nil, e
 	}
 	if e = json.Unmarshal(data, &c); e != nil {
-		log.Fatal(e)
+		return nil, e
 	}
 	u, e := url.Parse(c.Endpoint)
 	if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		log.Fatal("expected HTTPS endpoint")
+		return nil, fmt.Errorf("expected HTTPS endpoint")
 	}
 	client, e := c.Client()
 	if e != nil {
-		log.Fatal(e)
+		return nil, e
 	}
+	return &agent{client, c.Endpoint}, nil
+}
+
+func (a *agent) run(ctx context.Context, once bool, notify func(error)) error {
+	defer a.client.CloseIdleConnections()
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 	ok := false
 	for {
-		if err := report(client, c.Endpoint); err != nil {
-			if *once {
-				log.Fatal(err)
-			}
+		err := a.report(ctx)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if once && err != nil {
+			return err
+		}
+		if err != nil || !ok {
+			notify(err)
+		}
+		ok = err == nil
+		if once {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
+}
+
+// Only the Windows build registers a service entry point.
+var runService func(string) error
+
+func main() {
+	path := flag.String("config", "agent.json", "node credentials")
+	once := flag.Bool("once", false, "report once and exit")
+	check := flag.Bool("check", false, "validate configuration without reporting")
+	var service bool
+	if runService != nil {
+		flag.BoolVar(&service, "service", false, "run under Windows Service Control Manager")
+	}
+	flag.Parse()
+	if service {
+		if *check || *once {
+			log.Fatal("-service cannot be combined with -check or -once")
+		}
+		if err := runService(*path); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	a, err := loadAgent(*path)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if *check {
+		return
+	}
+	if err := a.run(context.Background(), *once, func(err error) {
+		if err != nil {
 			log.Print(err)
-			ok = false
-		} else if !ok {
+		} else {
 			log.Print("Hub accepted report (mTLS)")
-			ok = true
 		}
-		if *once {
-			return
-		}
-		<-ticker.C
+	}); err != nil {
+		log.Fatal(err)
 	}
 }

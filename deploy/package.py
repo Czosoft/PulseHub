@@ -81,7 +81,8 @@ update['先读我.txt'] = read('deploy/update.txt')
 package('Hub-Update', update)
 windows = {'LICENSE':license_text, '先读我.txt':read('deploy/windows.txt')}
 linux = {'LICENSE':license_text, '先读我.txt':read('deploy/linux.txt')}
-for n in ['build/pulse-agent-windows-amd64.exe','deploy/Start-Agent.cmd','deploy/Install-Agent.ps1']:
+for n in ['build/pulse-agent-windows-amd64.exe','deploy/Start-Agent.cmd','deploy/Install-Agent.ps1',
+          'deploy/Update-Agent.ps1','deploy/Uninstall-Agent.ps1','deploy/Agent-Service.ps1','deploy/LICENSE-x-sys.txt']:
     windows[Path(n).name] = read(n)
 for n in ['build/pulse-agent-linux-amd64','deploy/start-agent.sh','deploy/install-agent.sh','deploy/pulse-agent.service']:
     linux[Path(n).name] = read(n)
@@ -91,7 +92,7 @@ for role, files in [('Hub-Docker',hub),('Agent-Windows-x64',windows),('Agent-Lin
         package(role, files, dist)
     full.update({role+'/'+key:v for key,v in files.items()})
 package('x64', full)
-source = {f: read(f) for f in ['go.mod','compose.yaml','Dockerfile','Dockerfile.offline','.dockerignore','.gitignore','.env.example','Start-Local-Hub.cmd','README.md','build/preview.html']}
+source = {f: read(f) for f in ['go.mod','go.sum','compose.yaml','Dockerfile','Dockerfile.offline','.dockerignore','.gitignore','.env.example','Start-Local-Hub.cmd','README.md','build/preview.html']}
 for folder in ['cmd','internal','deploy']:
     for f in (root / folder).rglob('*'):
         if (root / 'deploy/hub/data') in f.parents:
