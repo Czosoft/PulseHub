@@ -15,11 +15,16 @@ if ($env:PULSEHUB_TEST_RUNNER -ne 'github-hosted' -or (Test-Path $folder) -or
 Copy-Item "$PSScriptRoot\..\deploy\*.ps1" -Destination $Package
 Copy-Item "$PSScriptRoot\..\build\pulse-agent-windows-amd64.exe" -Destination $Package
 Set-Location $Package
-$hash = (Get-FileHash .\agent.json).Hash
+function Get-ConfigHash([string]$Path) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($Path))) }
+    finally { $sha.Dispose() }
+}
+$hash = Get-ConfigHash (Join-Path $Package 'agent.json')
 function Assert-Installed {
     $svc = Get-CimInstance Win32_Service -Filter "Name='PulseHubAgent'"
     if ($svc.State -ne 'Running' -or $svc.StartMode -ne 'Auto' -or $svc.StartName -ne 'NT AUTHORITY\LocalService') { throw 'Incorrect service settings' }
-    if ((Get-FileHash $config).Hash -ne $hash) { throw 'Device identity changed' }
+    if ((Get-ConfigHash $config) -ne $hash) { throw 'Device identity changed' }
     if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) { throw 'Duplicate task' }
     Start-Sleep -Seconds 3
 }
@@ -36,7 +41,7 @@ Remove-Item -LiteralPath .\agent.json
 .\Update-Agent.ps1
 Assert-Installed
 .\Uninstall-Agent.ps1
-if ((Test-Path $exe) -or (Get-Service PulseHubAgent -ErrorAction SilentlyContinue) -or (Get-FileHash $config).Hash -ne $hash) { throw 'Uninstall left service or lost configuration' }
+if ((Test-Path $exe) -or (Get-Service PulseHubAgent -ErrorAction SilentlyContinue) -or (Get-ConfigHash $config) -ne $hash) { throw 'Uninstall left service or lost configuration' }
 Copy-Item .\pulse-agent-windows-amd64.exe -Destination $exe
 Register-LegacyTask
 # Force a failure after the executable swap and check rollback.
@@ -52,7 +57,7 @@ try {
     [IO.File]::WriteAllText($scriptPath, $original)
 }
 Start-Sleep -Seconds 3
-if ((Get-ScheduledTask -TaskName $name).State -ne 'Running' -or (Get-FileHash $config).Hash -ne $hash) { throw 'Legacy task did not recover' }
+if ((Get-ScheduledTask -TaskName $name).State -ne 'Running' -or (Get-ConfigHash $config) -ne $hash) { throw 'Legacy task did not recover' }
 .\Update-Agent.ps1
 Assert-Installed
 .\Uninstall-Agent.ps1 -RemoveConfig

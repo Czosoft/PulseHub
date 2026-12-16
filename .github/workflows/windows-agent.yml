@@ -32,6 +32,7 @@ jobs:
       - name: Build Windows agent
         run: go build -trimpath -ldflags="-s -w" -o build/pulse-agent-windows-amd64.exe ./cmd/agent
       - name: Test service migration and mTLS on Windows
+        shell: powershell
         env:
           PULSEHUB_TEST_RUNNER: ${{ runner.environment }}
         run: go test -count=1 -v -tags serviceintegration -run '^TestWindowsServiceLifecycle$' ./cmd/hub
