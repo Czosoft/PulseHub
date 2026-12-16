@@ -79,11 +79,12 @@ package('Hub-Docker', hub, dist)
 update = {name: data for name, data in hub.items() if name != '.env'}
 update['先读我.txt'] = read('deploy/update.txt')
 package('Hub-Update', update)
-windows = {'LICENSE':license_text, '先读我.txt':read('deploy/windows.txt')}
+windows = {
+    'agent.exe': read('build/pulse-agent-windows-amd64.exe'),
+    '先读我.txt': b'\r\n\r\n'.join((read('deploy/windows.txt'), license_text,
+                                read('deploy/LICENSE-x-sys.txt').decode('utf-8-sig').encode('utf-8'))),
+}
 linux = {'LICENSE':license_text, '先读我.txt':read('deploy/linux.txt')}
-for n in ['build/pulse-agent-windows-amd64.exe','deploy/Start-Agent.cmd','deploy/Install-Agent.ps1',
-          'deploy/Update-Agent.ps1','deploy/Uninstall-Agent.ps1','deploy/Agent-Service.ps1','deploy/LICENSE-x-sys.txt']:
-    windows[Path(n).name] = read(n)
 for n in ['build/pulse-agent-linux-amd64','deploy/start-agent.sh','deploy/install-agent.sh','deploy/pulse-agent.service']:
     linux[Path(n).name] = read(n)
 full = {'先读我.txt': read('deploy/quickstart.txt'), 'preview.html':read('build/preview.html')}

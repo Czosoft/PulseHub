@@ -1,11 +1,11 @@
-**Windows 采集端现可作为原生服务运行。** 从 v1.2.2 升级时，只需在 Windows 设备上更新采集端。Hub 和 Linux 采集端可继续使用原版本。
+**Windows 采集端现在直接从你选的目录运行。** 只需要 `agent.exe` 和本机的 `agent.json`。无需另外部署脚本或 NSSM。Hub 和 Linux 采集端可以继续使用原版本。
 
-完整解压 Windows 包，在该目录以管理员身份打开 PowerShell。手动启动的前台采集端请先按 Ctrl+C 停止。
+将 `agent.exe` 放在固定目录，例如 `D:\PulseHub`。以管理员身份在该目录打开 PowerShell。
 
-- 旧版计划任务或现有服务直接运行 `.\Update-Agent.ps1`。沿用原有的 `agent.json` 和 mTLS 证书，新服务启动后才删除旧任务。
-- 新装时将本机的 `agent.json` 放在解压目录，运行 `.\Install-Agent.ps1`。若已手动删除旧任务并保留配置，也可用此命令。
-- 运行 `Get-Service PulseHubAgent` 查看服务状态，在 Hub 确认近期心跳。服务开机自启，异常退出后 60 秒重启。连接事件记录在 Windows 应用程序日志中。
-- `.\Uninstall-Agent.ps1` 可卸载旧任务或服务，默认保留配置。仅在确定要删除安装目录中的设备私钥时加 `-RemoveConfig`。
+- **新装**　将 Hub 下载的 `agent.json` 放在 exe 旁边，运行 `.\agent.exe install`。
+- **旧版迁移**　从 v1.3.0 服务或旧计划任务迁移时，运行 `.\agent.exe migrate`。它会沿用原设备身份，保留旧目录。请在 Hub 确认心跳后再清理旧私钥副本。
+- **改地址**　同一 Hub 更换入口时，编辑同目录的 `agent.json`，再运行 `.\agent.exe restart`。
+- **查看和卸载**　`.\agent.exe status` 显示服务状态及实际路径。`.\agent.exe uninstall` 注销服务，保留程序和配置。
 
 | 使用场景 | 下载文件 |
 | --- | --- |

@@ -1,42 +1,39 @@
 Windows x64  |  PulseHub Agent
 
-完整解压到单独的文件夹，保留所有脚本。在解压目录以管理员身份打开 PowerShell。
-以下操作按需选择。已手动启动的前台程序先按 Ctrl+C 停止。
+运行只需 agent.exe 和这台机器的 agent.json。先读我.txt 和 SHA256SUMS 供查阅。
+请用本地固定目录，例如 D:\PulseHub，只允许可信管理员写入。服务直接使用该目录，请勿移动。
+在该目录以管理员身份打开 PowerShell。已经手动启动的前台采集端先按 Ctrl+C 停止。
 
-已有旧版计划任务或新版服务
-  .\Update-Agent.ps1
+新装
+  从 Hub「添加服务器」下载这台机器的 agent.json，放在 agent.exe 旁边，然后执行
+  .\agent.exe install
 
-  不用先卸载，也不用重新下载配置。脚本沿用 %ProgramData%\PulseHub\agent.json。
-  原版计划任务 PulseHub Agent 在新服务启动后移除。若启动失败，脚本尝试恢复旧程序和任务。
-  如果之前已经手动删除计划任务、保留了配置，请改用 .\Install-Agent.ps1。
-  如果原来只双击 Start-Agent.cmd 运行，请将原来的 agent.json 复制到新版解压目录并按新装步骤操作。
+从 v1.3.0 服务或旧版计划任务迁移
+  把 agent.exe 放到目标目录，在该目录执行
+  .\agent.exe migrate
 
-新装原生服务
-  登录 Hub 管理页，点「添加服务器」。选择本机可访问的内网或公网地址，下载这台主机专属的 agent.json。
-  将文件放在 Install-Agent.ps1 旁边。检查文件名，避免误用 agent (1).json。
-  .\Install-Agent.ps1
+  命令会从 %ProgramData%\PulseHub 沿用原配置，切换到新目录。已有不同配置时停止，不覆盖。
+  请先在 Hub 核对心跳。旧目录的程序和私钥副本会保留，确认成功后请妥善保管或清理。
+  如果原来的服务或任务已卸载，把保留的 agent.json 放到新程序旁边，使用 install。
 
-  服务名 PulseHubAgent，显示名 PulseHub Agent，以 LocalService 运行。开机自动启动，异常退出后 60 秒重启。
-  安装目录为 %ProgramData%\PulseHub。已有配置优先，不会用解压目录中的新配置覆盖原来的设备身份。
-  agent.json 包含私钥。确认上报成功后，请清理解压目录和下载目录中多余的副本。
+管理服务
+  .\agent.exe status      查看状态和实际路径
+  .\agent.exe stop        停止，之后可以替换 agent.exe
+  .\agent.exe start       启动
+  .\agent.exe restart     修改 agent.json 后重新加载
+  .\agent.exe uninstall   注销服务，保留当前目录中的程序和配置
 
-检查运行情况
-  Get-Service PulseHubAgent
-  Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='PulseHubAgent'} -MaxEvents 10
+  同一 Hub 更换地址时，用管理员权限编辑旁边的 agent.json，保留其他字段和 /report 路径。
+  例如 "Endpoint": "https://hub.example.com:19443/report"。更换为独立的新 Hub 需要它签发的配置。
+  配置含设备私钥，请勿分享或提交到 Git。安装及启动时仅为管理员、SYSTEM 和 LocalService 设置这两个文件的访问权限。
 
-  也可在 services.msc 管理。Running 表示服务运行中，请在 Hub 确认最近上报时间。
-  每 30 秒通过 mTLS 上报，自动采集可读取的本地固定盘符。首次成功、连接失败和恢复会写入应用程序日志。
-  短时间重复上报可能出现 429，等下次心跳即可。远程机器不能填 127.0.0.1。
+前台测试
+  .\agent.exe -check   只检查配置和密钥能否加载
+  .\agent.exe -once    测试一次 mTLS 上报
+  .\agent.exe          前台持续运行，按 Ctrl+C 停止
 
-卸载旧版计划任务或新版服务，保留安装目录中的 agent.json
-  .\Uninstall-Agent.ps1
+服务名 PulseHubAgent，显示名 PulseHub Agent。开机自启，异常退出后 60 秒重启。
+每 30 秒通过 mTLS 上报。Running 表示服务已启动，上报是否成功请查看 Hub 最近心跳。
+连接事件可在事件查看器「Windows 日志 → 应用程序」筛选来源 PulseHubAgent。
 
-卸载并删除安装目录中的 agent.json（含设备私钥，不能撤销）
-  .\Uninstall-Agent.ps1 -RemoveConfig
-
-  本机卸载不会删除 Hub 端的设备和历史，也不会删除其他目录的凭据副本。
-
-仅前台测试，无需安装
-  在解压目录放入 agent.json。双击 Start-Agent.cmd 持续运行，按 Ctrl+C 停止。
-  单次上报可执行 .\Start-Agent.cmd -once。看到 Hub accepted report (mTLS) 即表示成功。
-  仅检查配置和密钥能否加载、不发起连接，可执行 .\pulse-agent-windows-amd64.exe -config .\agent.json -check
+许可证及第三方声明

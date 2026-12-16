@@ -292,7 +292,7 @@ function enroll(){
  try{
  const cfg=await api('','POST',data)
  if(!network.value)localStorage.setItem(network.length?'custom-endpoint':'endpoint',data.Endpoint)
- show('配置已生成','<p>将 agent.json 和采集程序放到目标服务器的同一目录，按系统选择以下命令。</p><button class="primary" id="download">下载 agent.json</button><p>Windows PowerShell</p><pre>.\\pulse-agent-windows-amd64.exe -config agent.json</pre><p>Linux x64</p><pre>chmod 600 agent.json\nchmod +x pulse-agent-linux-amd64\n./pulse-agent-linux-amd64 -config agent.json</pre>')
+ show('配置已生成','<p>将 agent.json 和采集程序放到目标服务器的同一目录，按系统选择以下命令。</p><button class="primary" id="download">下载 agent.json</button><p>Windows 新装服务（管理员 PowerShell）</p><pre>.\\agent.exe install</pre><p>服务直接从该目录运行。仅测试一次可用 .\\agent.exe -once。</p><p>Linux x64</p><pre>chmod 600 agent.json\nchmod +x pulse-agent-linux-amd64\n./pulse-agent-linux-amd64 -config agent.json</pre>')
  const target=document.createElement('p')
  target.className='config-target'
  target.textContent=data.Name+' → '+data.Endpoint
