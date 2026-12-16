@@ -1,26 +1,42 @@
-Windows x64  |  采集端
+Windows x64  |  PulseHub Agent
 
-自动采集所有可读取的本地固定盘符。先升级 Hub，再更新客户端，保留原来的 agent.json。
-前台运行时按 Ctrl+C 停止，替换 exe 后重新启动。已安装计划任务的设备请在新版解压目录以管理员身份打开 PowerShell，依次执行
-  Stop-ScheduledTask -TaskName "PulseHub Agent"
-  Copy-Item .\pulse-agent-windows-amd64.exe "$env:ProgramData\PulseHub\pulse-agent-windows-amd64.exe" -Force
-  Start-ScheduledTask -TaskName "PulseHub Agent"
+完整解压到单独的文件夹，保留所有脚本。在解压目录以管理员身份打开 PowerShell。
+以下操作按需选择。已手动启动的前台程序先按 Ctrl+C 停止。
 
-1. 解压到单独目录。登录 Hub 管理页，点「添加服务器」，为这台主机下载 agent.json。
-   按采集端所在网络选择可达的内网或公网地址。
-   把 agent.json 放到 Start-Agent.cmd 旁边。检查浏览器是否将文件另存为 agent (1).json。
-   配置包含私钥，限制该目录的读取权限。
+已有旧版计划任务或新版服务
+  .\Update-Agent.ps1
 
-2. 临时运行
-   双击 Start-Agent.cmd。看到 Hub accepted report (mTLS) 即表示上报成功。
-   保持窗口开启。按 Ctrl+C 可停止。仅测试一次可在本目录 PowerShell 中执行
-   .\Start-Agent.cmd -once
+  不用先卸载，也不用重新下载配置。脚本沿用 %ProgramData%\PulseHub\agent.json。
+  原版计划任务 PulseHub Agent 在新服务启动后移除。若启动失败，脚本尝试恢复旧程序和任务。
+  如果之前已经手动删除计划任务、保留了配置，请改用 .\Install-Agent.ps1。
+  如果原来只双击 Start-Agent.cmd 运行，请将原来的 agent.json 复制到新版解压目录并按新装步骤操作。
 
-3. 自动运行（可选）
-   先停止前台采集。在本目录以管理员身份打开 PowerShell，执行
-   .\Install-Agent.ps1
-   脚本将程序和配置复制到 ProgramData\PulseHub，创建并启动计划任务 PulseHub Agent。
-   检查任务可用 Get-ScheduledTask -TaskName "PulseHub Agent"
-   确认控制台已收到上报后，妥善保管或移除下载目录中的私钥副本。
+新装原生服务
+  登录 Hub 管理页，点「添加服务器」。选择本机可访问的内网或公网地址，下载这台主机专属的 agent.json。
+  将文件放在 Install-Agent.ps1 旁边。检查文件名，避免误用 agent (1).json。
+  .\Install-Agent.ps1
 
-每 30 秒上报一次。短时间重复运行可能出现 429，请等 30 秒再试。连接失败时核对上报地址和端口。远程主机不能填 127.0.0.1。
+  服务名 PulseHubAgent，显示名 PulseHub Agent，以 LocalService 运行。开机自动启动，异常退出后 60 秒重启。
+  安装目录为 %ProgramData%\PulseHub。已有配置优先，不会用解压目录中的新配置覆盖原来的设备身份。
+  agent.json 包含私钥。确认上报成功后，请清理解压目录和下载目录中多余的副本。
+
+检查运行情况
+  Get-Service PulseHubAgent
+  Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='PulseHubAgent'} -MaxEvents 10
+
+  也可在 services.msc 管理。Running 表示服务运行中，请在 Hub 确认最近上报时间。
+  每 30 秒通过 mTLS 上报，自动采集可读取的本地固定盘符。首次成功、连接失败和恢复会写入应用程序日志。
+  短时间重复上报可能出现 429，等下次心跳即可。远程机器不能填 127.0.0.1。
+
+卸载旧版计划任务或新版服务，保留安装目录中的 agent.json
+  .\Uninstall-Agent.ps1
+
+卸载并删除安装目录中的 agent.json（含设备私钥，不能撤销）
+  .\Uninstall-Agent.ps1 -RemoveConfig
+
+  本机卸载不会删除 Hub 端的设备和历史，也不会删除其他目录的凭据副本。
+
+仅前台测试，无需安装
+  在解压目录放入 agent.json。双击 Start-Agent.cmd 持续运行，按 Ctrl+C 停止。
+  单次上报可执行 .\Start-Agent.cmd -once。看到 Hub accepted report (mTLS) 即表示成功。
+  仅检查配置和密钥能否加载、不发起连接，可执行 .\pulse-agent-windows-amd64.exe -config .\agent.json -check

@@ -96,7 +96,17 @@ Windows x64，在 PowerShell 执行
 .\pulse-agent-windows-amd64.exe -config .\agent.json
 ~~~
 
-如需开机运行，停止前台程序。把 Install-Agent.ps1 与 exe、agent.json 放到同一目录，在管理员 PowerShell 中执行 .\Install-Agent.ps1。脚本将文件复制到受限的 ProgramData\PulseHub 目录，并注册名为 PulseHub Agent 的启动任务。
+长期运行可安装原生 Windows 服务，支持开机自启和异常退出后自动重启。先用 Ctrl+C 停止手动启动的采集端。完整解压 Windows 包，在解压目录打开管理员 PowerShell，按需选择一条命令。
+
+| 操作 | 命令 |
+| --- | --- |
+| 新装，在解压目录放入本机的 `agent.json` | `.\Install-Agent.ps1` |
+| 从旧版计划任务迁移或更新已有服务，沿用本机配置 | `.\Update-Agent.ps1` |
+| 查看原生服务状态 | `Get-Service PulseHubAgent` |
+| 卸载服务或旧任务，保留配置 | `.\Uninstall-Agent.ps1` |
+| 卸载并删除安装目录中的设备凭据 | `.\Uninstall-Agent.ps1 -RemoveConfig` |
+
+安装程序使用 `%ProgramData%\PulseHub`，已有 `agent.json` 优先。迁移时不用手动卸载旧任务。新服务启动成功后，脚本才会移除原有的 `PulseHub Agent` 任务。服务以 LocalService 运行，可在 `services.msc` 中管理。请在 Hub 确认最近上报时间。连接问题可查看事件查看器的「Windows 日志 → 应用程序」，筛选来源 `PulseHubAgent`。详见[Windows 部署说明](deploy/windows.txt)。
 
 Linux x64，执行
 
