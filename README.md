@@ -98,21 +98,12 @@ flowchart BT
 
 也可以在程序目录执行 `.\agent.exe start` 或用管理员权限执行 `.\agent.exe install`。服务名为 `PulseHubAgent`。卸载时以管理员权限执行 `.\agent.exe uninstall`，程序和配置会保留。详见[Windows 说明](deploy/windows.txt)。
 
-Linux x64，执行
+把 Linux x64 包解压到固定目录，例如 `/data/PulseHub-Agent`，把本机的 `agent.json` 放在程序旁边。进入该目录，选择一种运行方式。
 
-~~~sh
-chmod 600 agent.json
-chmod +x pulse-agent-linux-amd64
-./pulse-agent-linux-amd64 -config agent.json -once
-./pulse-agent-linux-amd64 -config agent.json
-~~~
+- **临时运行**　执行 `sh start-agent.sh`。按 Ctrl+C 停止。只测一次可执行 `sh start-agent.sh -once`。
+- **安装服务**　使用 systemd 247 或更高版本，先停止前台程序，执行 `sudo sh install-agent.sh`。服务立即启动并随开机运行。用 `sudo journalctl -u pulse-agent -n 10` 查看上报结果。
 
-如需开机运行，停止前台程序。在支持 LoadCredential 的 systemd 主机上，在包含 agent.json 的客户端解压目录执行
-
-~~~sh
-sudo sh install-agent.sh
-sudo journalctl -u pulse-agent -n 10
-~~~
+服务直接运行原目录的程序。systemd 每次启动从同目录的 `agent.json` 读取凭据，采集进程以低权限运行。请使用不带空格的固定路径，避开家目录和临时目录。服务账户需要能进入该目录，仅受信任的管理员可写。修改配置后执行 `sudo systemctl restart pulse-agent`。升级、卸载或移动目录见 [Linux 说明](deploy/linux.txt)。
 
 ## 指标与限制
 

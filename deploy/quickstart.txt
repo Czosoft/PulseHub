@@ -14,7 +14,8 @@ PulseHub x64  |  先选角色，再启动
 被监控的服务器（每台选一个）
   Windows x64    将 Agent-Windows-x64 放到固定目录，把 agent.json 放在 agent.exe 旁边。
                  临时运行双击 Start-Agent.cmd。安装开机自启服务，右键 Install-Agent.cmd 选择「以管理员身份运行」。
-  Linux x64      复制 Agent-Linux-x64，放入 agent.json，执行 sh start-agent.sh。
+  Linux x64      将 Agent-Linux-x64 放到固定目录（例如 /data/PulseHub-Agent），放入 agent.json。
+                 临时运行用 sh start-agent.sh，原位安装开机自启服务用 sudo sh install-agent.sh。二选一。
   两个客户端均不需要 Docker。各自目录内的「先读我.txt」包含开机启动方式。
 
 获取 agent.json

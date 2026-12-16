@@ -87,7 +87,7 @@ windows = {
                                 read('deploy/LICENSE-x-sys.txt').decode('utf-8-sig').encode('utf-8'))),
 }
 linux = {'LICENSE':license_text, '先读我.txt':read('deploy/linux.txt')}
-for n in ['build/pulse-agent-linux-amd64','deploy/start-agent.sh','deploy/install-agent.sh','deploy/pulse-agent.service']:
+for n in ['build/pulse-agent-linux-amd64','deploy/start-agent.sh','deploy/install-agent.sh']:
     linux[Path(n).name] = read(n)
 full = {'先读我.txt': read('deploy/quickstart.txt'), 'preview.html':read('build/preview.html')}
 for role, files in [('Hub-Docker',hub),('Agent-Windows-x64',windows),('Agent-Linux-x64',linux)]:

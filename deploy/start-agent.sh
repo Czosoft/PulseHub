@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")"
+CDPATH='' cd -P "$(dirname -- "$0")"
 if [ ! -f agent.json ]; then
     echo 'Missing agent.json. Download the configuration for THIS server from PulseHub and put it next to start-agent.sh.' >&2
     exit 1

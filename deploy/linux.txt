@@ -1,26 +1,33 @@
-Linux x86_64  |  采集端
+Linux x64  |  采集端
 
-自动采集根目录和可读取的本地独立挂载点，例如 /data。先升级 Hub，再更新客户端，保留原来的 agent.json。
-前台运行时按 Ctrl+C 停止，替换程序后重新启动。已安装 systemd 服务的设备在新版解压目录依次执行
-  sudo systemctl stop pulse-agent
-  sudo install -m 755 pulse-agent-linux-amd64 /opt/pulsehub/pulse-agent-linux-amd64
-  sudo systemctl start pulse-agent
+把压缩包解压到固定目录，例如 /data/PulseHub-Agent。登录 Hub 点「添加服务器」，为本机下载 agent.json，
+选用本机能访问的上报地址。把 agent.json 和 pulse-agent-linux-amd64 放在一起，在该目录选择一种方式运行。
 
-1. 解压到单独目录。登录 Hub 管理页，点「添加服务器」，为这台主机下载 agent.json。
-   按采集端所在网络选择可达的内网或公网地址。
-   将配置安全传到本目录。文件包含私钥，请执行 chmod 600 agent.json。
-
-2. 临时运行
+1. 临时运行
    sh start-agent.sh
-   看到 Hub accepted report (mTLS) 即表示上报成功。按 Ctrl+C 可停止。
-   只发一次可执行 sh start-agent.sh -once。
+   看到 Hub accepted report (mTLS) 表示上报成功。按 Ctrl+C 停止。只测一次用 sh start-agent.sh -once。
 
-3. 自动运行（可选，使用 systemd 247 或更高版本）
-   先停止前台采集，在本目录运行
+2. 安装开机自启服务（systemd 247 或更高版本）
+   先停止前台采集。请使用不带空格、双引号或反斜杠的路径，避开 /home、/root、/run、/tmp 和 /var/tmp。
+   服务账户需要能进入该目录和各级父目录，仅允许受信任的管理员写入安装目录。执行
    sudo sh install-agent.sh
    sudo systemctl status pulse-agent
    sudo journalctl -u pulse-agent -n 10
-   安装位置为 /opt/pulsehub 和 /etc/pulsehub。确认控制台收到数据后妥善保管或移除下载目录中的私钥副本。
-   如需停止并取消开机启动，执行 sudo systemctl disable --now pulse-agent。
 
-每 30 秒上报一次。短时间重复运行可能出现 429，请等 30 秒再试。连接失败时核对上报地址和端口。远程主机不能填 127.0.0.1。
+   服务直接从这里运行。系统只注册 /etc/systemd/system/pulse-agent.service 和开机自启链接。
+   本目录的 agent.json 是唯一持久配置，包含私钥，安装时权限设为 600。systemd 启动时为低权限进程提供临时凭据。
+   请保留整个目录，安装后不要直接移动或改名。
+
+日常维护
+   修改本目录的 agent.json 后，执行 sudo systemctl restart pulse-agent。
+   升级程序时，先执行 sudo systemctl stop pulse-agent，在原目录解压新版并保留 agent.json，然后执行
+   sudo chmod 755 pulse-agent-linux-amd64
+   sudo systemctl start pulse-agent
+
+   卸载服务时执行以下三条命令，程序和配置会保留。需要搬家时，卸载后移动整个目录，再到新位置安装。
+   sudo systemctl disable --now pulse-agent
+   sudo rm /etc/systemd/system/pulse-agent.service
+   sudo systemctl daemon-reload
+
+每 30 秒通过 mTLS 上报一次，自动采集根目录和可读取的本地独立挂载点，例如 /data。
+短时间重复运行可能出现 429，请等 30 秒再试。连接失败时核对上报地址和端口。远程主机不能填 127.0.0.1。

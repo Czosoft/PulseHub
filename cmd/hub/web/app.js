@@ -292,7 +292,7 @@ function enroll(){
  try{
  const cfg=await api('','POST',data)
  if(!network.value)localStorage.setItem(network.length?'custom-endpoint':'endpoint',data.Endpoint)
- show('配置已生成','<p>将 agent.json 和采集程序放到目标服务器的同一目录，按系统选择以下命令。</p><button class="primary" id="download">下载 agent.json</button><p>Windows 临时运行请双击 Start-Agent.cmd。要安装开机自启服务，右键 Install-Agent.cmd，选择「以管理员身份运行」。两种方式任选其一。</p><p>Linux x64</p><pre>chmod 600 agent.json\nchmod +x pulse-agent-linux-amd64\n./pulse-agent-linux-amd64 -config agent.json</pre>')
+ show('配置已生成','<p>将 agent.json 和采集程序放在目标服务器的同一固定目录。前台运行和安装服务任选一种。</p><button class="primary" id="download">下载 agent.json</button><p>Windows 临时运行请双击 Start-Agent.cmd。安装开机自启服务请右键 Install-Agent.cmd，选择「以管理员身份运行」。</p><p>Linux x64 建议使用 /data/PulseHub-Agent。进入该目录，临时运行用</p><pre>sh start-agent.sh</pre><p>安装开机自启服务用（systemd 247 及以上）</p><pre>sudo sh install-agent.sh</pre>')
  const target=document.createElement('p')
  target.className='config-target'
  target.textContent=data.Name+' → '+data.Endpoint

@@ -1,9 +1,11 @@
-把 Windows 包解压到固定目录，例如 `D:\PulseHub`，把本机的 `agent.json` 放到 `agent.exe` 旁边。按需要选择一种运行方式。
+Linux x64 采集端支持原位安装。把压缩包解压到固定目录，例如 `/data/PulseHub-Agent`，把本机的 `agent.json` 放在程序旁边，进入该目录后选择一种运行方式。
 
-- **临时运行**　双击 `Start-Agent.cmd`。窗口中显示上报结果，按 Ctrl+C 停止。
-- **安装服务**　右键 `Install-Agent.cmd`，选择「以管理员身份运行」。服务立即启动，开机自动运行，直接使用当前目录的程序和配置。
+- **临时运行**　执行 `sh start-agent.sh`，按 Ctrl+C 停止。只测一次可用 `sh start-agent.sh -once`。
+- **安装服务**　停止前台程序后执行 `sudo sh install-agent.sh`。服务立即启动并随开机运行。需要 systemd 247 或更高版本，请使用不含空格、服务账户可进入的路径，避开家目录和临时目录。
 
-如果先试用了前台运行，请按 Ctrl+C 停止后再安装服务。修改同目录的 `agent.json` 后，在 `services.msc` 中重启 **PulseHub Agent**。
+程序和配置保留在原目录。修改 `agent.json` 后，执行 `sudo systemctl restart pulse-agent`，用 `sudo journalctl -u pulse-agent -n 10` 查看上报结果。
+
+已有服务不会被覆盖。旧版如需改为原位运行，请先保留本机配置，卸载原服务后再安装。现有 Hub 和 Windows 客户端无需为此升级。
 
 | 使用场景 | 下载文件 |
 | --- | --- |
