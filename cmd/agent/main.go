@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"pulsehub/internal/wire"
 	"runtime"
 	"time"
@@ -102,9 +103,22 @@ func (a *agent) run(ctx context.Context, once bool, notify func(error)) error {
 
 // Only the Windows build registers a service entry point.
 var runService func(string) error
+var manageService func(string) error
 
 func main() {
-	path := flag.String("config", "agent.json", "node credentials")
+	defaultConfig := "agent.json"
+	if manageService != nil {
+		exe, err := os.Executable()
+		if err != nil {
+			log.Fatal(err)
+		}
+		defaultConfig = filepath.Join(filepath.Dir(exe), "agent.json")
+		flag.Usage = func() {
+			fmt.Fprintln(flag.CommandLine.Output(), "agent.exe [install | migrate | status | start | stop | restart | uninstall]\nWindows service uses agent.json next to this executable.")
+			flag.PrintDefaults()
+		}
+	}
+	path := flag.String("config", defaultConfig, "node credentials")
 	once := flag.Bool("once", false, "report once and exit")
 	check := flag.Bool("check", false, "validate configuration without reporting")
 	var service bool
@@ -112,6 +126,16 @@ func main() {
 		flag.BoolVar(&service, "service", false, "run under Windows Service Control Manager")
 	}
 	flag.Parse()
+	if flag.NArg() != 0 {
+		if manageService == nil || flag.NFlag() != 0 || flag.NArg() != 1 {
+			flag.Usage()
+			os.Exit(2)
+		}
+		if err := manageService(flag.Arg(0)); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if service {
 		if *check || *once {
 			log.Fatal("-service cannot be combined with -check or -once")
