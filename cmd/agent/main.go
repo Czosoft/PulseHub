@@ -114,7 +114,7 @@ func main() {
 		}
 		defaultConfig = filepath.Join(filepath.Dir(exe), "agent.json")
 		flag.Usage = func() {
-			fmt.Fprintln(flag.CommandLine.Output(), "agent.exe [install | migrate | status | start | stop | restart | uninstall]\nWindows service uses agent.json next to this executable.")
+			fmt.Fprintln(flag.CommandLine.Output(), "agent.exe start     Run in the foreground (Ctrl+C to stop)\nagent.exe install   Register and start the Windows service here\nagent.exe uninstall Remove the service, keeping the files\nUses agent.json next to this executable.")
 			flag.PrintDefaults()
 		}
 	}
@@ -131,10 +131,13 @@ func main() {
 			flag.Usage()
 			os.Exit(2)
 		}
-		if err := manageService(flag.Arg(0)); err != nil {
-			log.Fatal(err)
+		if flag.Arg(0) != "start" {
+			if err := manageService(flag.Arg(0)); err != nil {
+				log.Fatal(err)
+			}
+			return
 		}
-		return
+		log.Print("Starting PulseHub Agent. Press Ctrl+C to stop.")
 	}
 	if service {
 		if *check || *once {

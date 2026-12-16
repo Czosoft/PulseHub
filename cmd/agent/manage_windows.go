@@ -20,7 +20,7 @@ func init() {
 
 func manageWindowsService(action string) error {
 	switch action {
-	case "install", "migrate", "status", "start", "stop", "restart", "uninstall":
+	case "install", "uninstall":
 	default:
 		return fmt.Errorf("unknown command %q; see agent.exe -help", action)
 	}

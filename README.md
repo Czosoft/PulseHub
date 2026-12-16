@@ -89,21 +89,14 @@ flowchart BT
 2. 生成并下载 agent.json。配置内含该节点的证书、私钥和 Hub CA。通过安全渠道传到目标主机，只允许管理员和采集账户读取。每台机器单独生成，勿复用。下载完成后删除多余副本。
 3. 选择对应系统的压缩包，解压后将 agent.json 放在启动脚本旁边。先以 -once 验证一次。看到 Hub accepted report 后在面板确认数据。去掉 -once 即可常驻。相邻上报至少间隔 20 秒，测试后立即启动可能先遇到一次 429。
 
-Windows x64 只需要 `agent.exe` 和本机的 `agent.json`。把文件放进固定的本地目录（例如 `D:\PulseHub`），只允许可信管理员写入。在该目录以管理员身份打开 PowerShell，按需选择命令。
+把 Windows 包解压到固定目录，例如 `D:\PulseHub`，把本机的 `agent.json` 放到 `agent.exe` 旁边。按需要选择一种运行方式。
 
-| 操作 | 命令 |
-| --- | --- |
-| 新装，使用旁边的 agent.json | `.\agent.exe install` |
-| 从 v1.3.0 服务或旧计划任务迁移到此目录 | `.\agent.exe migrate` |
-| 查看服务状态和实际路径 | `.\agent.exe status` |
-| 修改同目录的 agent.json 后重启 | `.\agent.exe restart` |
-| 更新程序 | `.\agent.exe stop`，替换 agent.exe，再执行 `.\agent.exe start` |
-| 注销服务，保留程序和配置 | `.\agent.exe uninstall` |
-| 仅测试一次 | `.\agent.exe -once` |
+- **临时运行**　双击 `Start-Agent.cmd`。窗口中显示上报结果，按 Ctrl+C 停止。
+- **安装服务**　右键 `Install-Agent.cmd`，选择「以管理员身份运行」。服务立即启动，开机自动运行，直接使用当前目录的程序和配置。
 
-`install` 直接注册当前程序，不复制到 C 盘。`migrate` 可在只有新 exe 的目录执行，沿用 `%ProgramData%\PulseHub` 的设备配置。若目标已有不同的配置，迁移会停止。请在 Hub 核对最近上报时间后再清理旧目录中的私钥副本。
+如果先试用了前台运行，请按 Ctrl+C 停止后再安装服务。修改同目录的 `agent.json` 后，在 `services.msc` 中重启 **PulseHub Agent**。
 
-服务名为 `PulseHubAgent`，以 LocalService 运行。服务管理命令使用系统自带的 Windows PowerShell。可在 `services.msc` 查看服务，在「Windows 日志 → 应用程序」按 `PulseHubAgent` 筛选连接事件。详见[Windows 说明](deploy/windows.txt)。
+也可以在程序目录执行 `.\agent.exe start` 或用管理员权限执行 `.\agent.exe install`。服务名为 `PulseHubAgent`。卸载时以管理员权限执行 `.\agent.exe uninstall`，程序和配置会保留。详见[Windows 说明](deploy/windows.txt)。
 
 Linux x64，执行
 
@@ -149,7 +142,7 @@ sudo docker compose ps
 
 ## 从 v1.0.0 升级
 
-先更新 Hub，保留原来的 `.env` 和 `data/`。更新后再按系统替换客户端程序，保留每台机器原有的 `agent.json`。旧 Hub 会拒绝包含多盘明细的新上报。前台运行的客户端先按 Ctrl+C 停止，替换程序后重新启动。已安装为系统服务或计划任务的客户端请按新版包内「先读我.txt」的升级步骤操作。
+先更新 Hub，保留原来的 `.env` 和 `data/`。更新后再按系统替换客户端程序，保留每台机器原有的 `agent.json`。旧 Hub 会拒绝包含多盘明细的新上报。前台运行的客户端先按 Ctrl+C 停止，替换程序后重新启动。已安装为服务的客户端先停止服务，再替换程序并重新启动。
 
 ## 从源代码构建
 

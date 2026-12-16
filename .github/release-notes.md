@@ -1,11 +1,9 @@
-**Windows 采集端现在直接从你选的目录运行。** 只需要 `agent.exe` 和本机的 `agent.json`。无需另外部署脚本或 NSSM。Hub 和 Linux 采集端可以继续使用原版本。
+把 Windows 包解压到固定目录，例如 `D:\PulseHub`，把本机的 `agent.json` 放到 `agent.exe` 旁边。按需要选择一种运行方式。
 
-将 `agent.exe` 放在固定目录，例如 `D:\PulseHub`。以管理员身份在该目录打开 PowerShell。
+- **临时运行**　双击 `Start-Agent.cmd`。窗口中显示上报结果，按 Ctrl+C 停止。
+- **安装服务**　右键 `Install-Agent.cmd`，选择「以管理员身份运行」。服务立即启动，开机自动运行，直接使用当前目录的程序和配置。
 
-- **新装**　将 Hub 下载的 `agent.json` 放在 exe 旁边，运行 `.\agent.exe install`。
-- **旧版迁移**　从 v1.3.0 服务或旧计划任务迁移时，运行 `.\agent.exe migrate`。它会沿用原设备身份，保留旧目录。请在 Hub 确认心跳后再清理旧私钥副本。
-- **改地址**　同一 Hub 更换入口时，编辑同目录的 `agent.json`，再运行 `.\agent.exe restart`。
-- **查看和卸载**　`.\agent.exe status` 显示服务状态及实际路径。`.\agent.exe uninstall` 注销服务，保留程序和配置。
+如果先试用了前台运行，请按 Ctrl+C 停止后再安装服务。修改同目录的 `agent.json` 后，在 `services.msc` 中重启 **PulseHub Agent**。
 
 | 使用场景 | 下载文件 |
 | --- | --- |

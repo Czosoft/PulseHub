@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/eventlog"
@@ -11,6 +13,13 @@ const serviceName = "PulseHubAgent"
 
 func init() {
 	runService = func(path string) error {
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		if err := os.Chdir(filepath.Dir(exe)); err != nil {
+			return err
+		}
 		return svc.Run(serviceName, windowsAgent{path})
 	}
 }

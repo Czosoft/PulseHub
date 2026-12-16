@@ -7,7 +7,7 @@ on:
       - 'cmd/agent/**'
       - 'cmd/hub/agent_service_windows_test.go'
       - 'internal/wire/**'
-      - 'deploy/*.ps1'
+      - 'deploy/*.cmd'
       - 'go.*'
       - '.github/windows-service.ps1'
       - '.github/workflows/windows-agent.yml'
@@ -31,7 +31,7 @@ jobs:
           cache: false
       - name: Build Windows agent
         run: go build -trimpath -ldflags="-s -w" -o build/pulse-agent-windows-amd64.exe ./cmd/agent
-      - name: Test service migration and mTLS on Windows
+      - name: Test foreground reporting and in-place Windows service
         shell: powershell
         env:
           PULSEHUB_TEST_RUNNER: ${{ runner.environment }}

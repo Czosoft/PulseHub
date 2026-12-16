@@ -81,6 +81,8 @@ update['先读我.txt'] = read('deploy/update.txt')
 package('Hub-Update', update)
 windows = {
     'agent.exe': read('build/pulse-agent-windows-amd64.exe'),
+    'Start-Agent.cmd': read('deploy/Start-Agent.cmd'),
+    'Install-Agent.cmd': read('deploy/Install-Agent.cmd'),
     '先读我.txt': b'\r\n\r\n'.join((read('deploy/windows.txt'), license_text,
                                 read('deploy/LICENSE-x-sys.txt').decode('utf-8-sig').encode('utf-8'))),
 }

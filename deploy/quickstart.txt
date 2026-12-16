@@ -12,8 +12,8 @@ PulseHub x64  |  先选角色，再启动
   详见 Hub-Docker 内的「先读我.txt」。
 
 被监控的服务器（每台选一个）
-  Windows x64    将 Agent-Windows-x64 里的 agent.exe 放在固定目录。新装时把 agent.json 放在旁边，以管理员身份执行 .\agent.exe install。
-                 从原版计划任务或 v1.3.0 服务迁移时，直接在新目录执行 .\agent.exe migrate，沿用原配置。
+  Windows x64    将 Agent-Windows-x64 放到固定目录，把 agent.json 放在 agent.exe 旁边。
+                 临时运行双击 Start-Agent.cmd。安装开机自启服务，右键 Install-Agent.cmd 选择「以管理员身份运行」。
   Linux x64      复制 Agent-Linux-x64，放入 agent.json，执行 sh start-agent.sh。
   两个客户端均不需要 Docker。各自目录内的「先读我.txt」包含开机启动方式。
 
