@@ -8,10 +8,13 @@
 
 | 部署对象 | 压缩包 |
 | --- | --- |
+| 完整部署包（Docker Hub、Windows 和 Linux x64 采集端、离线预览） | `PulseHub-x64.zip` |
 | Linux 上的 Docker 服务端（amd64、arm64） | `PulseHub-Hub-Docker.zip` |
 | 已部署的 Docker 服务端升级 | `PulseHub-Hub-Update.zip` |
 | Windows x64 采集端 | `PulseHub-Agent-Windows-x64.zip` |
 | Linux x64 采集端 | `PulseHub-Agent-Linux-x64.zip` |
+
+完整包解压后，服务端使用 `Hub-Docker/`，被监控设备按系统选择 `Agent-Windows-x64/` 或 `Agent-Linux-x64/`。双击 `preview.html` 可查看示例数据。已有 Hub 请使用专用更新包，保留原有 `.env` 和 `data/`。
 
 ## 用配置文件部署服务端
 

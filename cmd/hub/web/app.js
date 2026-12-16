@@ -116,7 +116,7 @@ function resourceCells(n){
  return `<td class="cpu" data-label="CPU">${m?usageBar(m.CPU,0):empty}</td>
  <td class="memory" data-label="内存">${m?usageBar(m.Memory,1):empty}</td>
  <td class="system" data-label="系统盘">${systemBar}</td>
- <td class="business" data-label="综合业务区">${business||empty}</td>`
+ <td class="business${m?.OS==='windows'?' drives':''}" data-label="综合业务区">${business||empty}</td>`
 }
 function table(){
  const q=$('#query').value.toLowerCase().trim(),r=$('#region').value,s=$('#status').value
