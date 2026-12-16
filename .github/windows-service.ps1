@@ -66,15 +66,19 @@ $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-19' -LogonType ServiceAcc
 Register-ScheduledTask -TaskName $name -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $principal | Out-Null
 Start-ScheduledTask -TaskName $name
 Start-Sleep -Seconds 3
-# A temporary display-name conflict forces creation to fail after the task stops.
-New-Service -Name 'PulseHubTestConflict' -DisplayName $name -BinaryPathName $oldExe -StartupType Manual | Out-Null
+# Exercise the embedded script's rollback branch without a fault switch in the shipped exe.
+$source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\cmd\agent\manage.ps1'))
+$broken = $source.Replace('    Start-AgentService', "    throw 'Simulated startup failure'")
+if ($broken -eq $source) { throw 'Cannot simulate a startup failure' }
+$env:PULSEHUB_EXE = $exe
+$env:PULSEHUB_ACTION = 'migrate'
 try {
-    $ErrorActionPreference = 'Continue'
-    $failure = & $exe migrate 2>&1
-    $ErrorActionPreference = 'Stop'
-    if (!$LASTEXITCODE -or "$failure" -notmatch 'Cannot create service') { throw "Expected a display name conflict. $failure" }
+    & ([scriptblock]::Create($broken))
+    throw 'Migration should have failed'
+} catch {
+    if ($_.Exception.Message -ne 'Simulated startup failure') { throw }
 } finally {
-    sc.exe delete PulseHubTestConflict
+    Remove-Item Env:PULSEHUB_EXE, Env:PULSEHUB_ACTION
 }
 Start-Sleep -Seconds 3
 if ((Get-ScheduledTask -TaskName $name).State -ne 'Running') { throw 'Task not restored after failure' }
