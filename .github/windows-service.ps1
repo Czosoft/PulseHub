@@ -21,8 +21,13 @@ Copy-Item "$PSScriptRoot\..\deploy\Start-Agent.cmd" -Destination $local
 Copy-Item "$PSScriptRoot\..\deploy\Install-Agent.cmd" -Destination $local
 & (Join-Path $local 'Start-Agent.cmd') -once
 if ($LASTEXITCODE -or (Get-Service PulseHubAgent -ErrorAction SilentlyContinue)) { throw 'Foreground check failed' }
-& (Join-Path $local 'Install-Agent.cmd') -quiet
-if ($LASTEXITCODE) { throw 'Installation failed' }
+$ErrorActionPreference = 'Continue'
+$result = & (Join-Path $local 'Install-Agent.cmd') -quiet 2>&1
+$ErrorActionPreference = 'Stop'
+if ($LASTEXITCODE) {
+    $events = Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='PulseHubAgent'} -MaxEvents 2 -ErrorAction SilentlyContinue
+    throw "Installation failed. $result $($events.Message)"
+}
 
 function Assert-Installed {
     $svc = Get-CimInstance Win32_Service -Filter "Name='PulseHubAgent'"

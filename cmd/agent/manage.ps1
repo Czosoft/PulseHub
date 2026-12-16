@@ -21,7 +21,12 @@ function Confirm-Config {
     if ($LASTEXITCODE) { throw "Check $config before starting the service." }
 }
 function Protect-AgentFiles {
-    # Only change the two agent files. Leave the chosen directory and its other files alone.
+    # LocalService needs to enter the working directory even under a private profile.
+    # This rule does not propagate to sibling files or subdirectories.
+    $directoryAcl = Get-Acl -LiteralPath $directory
+    $localService = [Security.Principal.SecurityIdentifier]::new('S-1-5-19')
+    $directoryAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($localService,'Traverse, ReadAttributes, Synchronize','Allow'))
+    Set-Acl -LiteralPath $directory -AclObject $directoryAcl
     foreach ($path in @($exe, $config)) {
         $item = Get-Item -LiteralPath $path -Force
         if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.LinkType) {
