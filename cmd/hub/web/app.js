@@ -48,7 +48,7 @@ function example(Now=Math.floor(Date.now()/1000)){
 async function api(path,method='GET',body,base='/api/nodes'){
  const res=await fetch(base+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(12000)})
  if(res.status===401){sessionStorage.removeItem('pulse');token='';throw Error('管理密钥无效，请重新输入。')}
- if(!res.ok&&base==='/api/federation')throw Error(({400:'请检查接收地址、登记文件和设备清单。每个目标最多选择 64 台本地设备。',404:'登记已移除，请刷新页面。',409:'名称或接收方已登记，请编辑原有连接。'})[res.status]||'保存失败，请检查 Hub 和数据目录。')
+ if(!res.ok&&base==='/api/federation')throw Error(({400:'请检查接收地址、登记文件和设备清单。每个目标最多选择 64 台本地设备。',404:'登记已移除，请刷新页面。',409:'该名称或 Hub 已登记，请检查已有连接。'})[res.status]||'保存失败，请检查 Hub 和数据目录。')
  if(!res.ok)throw Error(({400:method==='PATCH'?'请检查名称、所属服务和区域，去掉换行或制表符。':'请检查名称和 HTTPS 地址。',404:'找不到这台服务器，请刷新列表。',409:'服务器名称已存在，请换一个名称。'})[res.status]||'请求失败，请检查 Hub 连接。')
  if(res.status!==204)return res.json()
 }
@@ -343,13 +343,13 @@ function renderLinks(managing){
  const row=l=>{
   const sending=l.Direction==='out'
   const [state,label]=l.Problem?['warn','发送失败']:!l.Last?['pending',sending?'等待发送':'等待接入']:now-l.Last>=90?['stale',sending?'同步中断':'来源失联']:['ok','同步正常']
-  return `<div class="peer"><div><strong>${esc(l.Name)}</strong><small>${esc(l.Problem||l.Endpoint||'mTLS · 只读')}</small></div>
+  return `<div class="peer"><div><strong>${sending?'本机 → ':''}<bdi>${esc(l.Name)}</bdi>${sending?'':' → 本机'}</strong><small>${esc(l.Problem||l.Endpoint||'mTLS · 只读')}</small></div>
    <span class="badge ${state}">${label}</span><span>${l.Count} 台</span><small>${l.Last?ago(Math.max(0,now-l.Last)):'尚未同步'}</small>
-   <div class="actions"><button class="sub" data-peer="${l.ID}" data-action="open">${sending?'选择设备':'查看设备'}</button>
+   <div class="actions"><button class="sub" data-peer="${l.ID}" data-action="open">${sending?'选择共享设备':'查看来源设备'}</button>
    <button class="sub" data-peer="${l.ID}" data-action="remove">${sending?'断开':'撤销'}</button></div></div>`
  }
- $('#outgoing').innerHTML=outgoing.map(row).join('')||'<div class="peer-empty">尚未发送设备。请先向接收方获取 federation.json。</div>'
- $('#incoming').innerHTML=incoming.map(row).join('')||'<div class="peer-empty">尚未授权其他 Hub。仅发送设备时无需配置这里。</div>'
+ $('#outgoing').innerHTML=outgoing.map(row).join('')||'<div class="peer-empty">暂无出站连接。请先在目标 Hub 点击「授权入站连接」，生成登记文件 federation.json。</div>'
+ $('#incoming').innerHTML=incoming.map(row).join('')||'<div class="peer-empty">暂无入站连接。只向外共享设备状态时，无需配置入站连接。</div>'
 }
 function linkForm(title,html,button,submit){
  if(demo){show('Hub 互联','<p>登录实际运行的 Hub 后，即可签发或导入登记文件。</p>');return}
@@ -362,7 +362,7 @@ function linkForm(title,html,button,submit){
    const result=await submit(f)
    if(!f.isConnected)return
    if(result){
-    show('登记文件已生成','<p>将文件安全交给发送方，在「发送设备」中导入。文件包含专属私钥，仅本次可下载。</p><button id="get-link" class="primary">下载 federation.json</button>')
+    show('登记文件已生成','<p>请将文件安全交给来源 Hub 的管理员，在对方的「出站连接 → 添加出站连接」中导入。文件包含专属私钥，仅本次可下载。</p><button id="get-link" class="primary">下载 federation.json</button>')
     $('#get-link').onclick=()=>{
      const a=document.createElement('a')
      a.download='federation.json'
@@ -378,22 +378,22 @@ function linkForm(title,html,button,submit){
  return f
 }
 $('#receive-link').onclick=()=>{
- linkForm('接收设备',`<label>发送方名称<input name="Name" required maxlength="32" placeholder="例如 Hub1"></label>
- <label>本 Hub 的上报地址<input name="Endpoint" type="url" required list="endpoints" placeholder="https://hub3.example.com:19443" value="${esc(reportURL)}"></label>
+ linkForm('授权入站连接',`<label>来源 Hub 名称<input name="Name" required maxlength="32" placeholder="例如 Hub1"></label>
+ <label>本机的接收地址<input name="Endpoint" type="url" required list="endpoints" placeholder="https://hub3.example.com:19443" value="${esc(reportURL)}"></label>
  <datalist id="endpoints">${[reportURL,publicReportURL].filter(Boolean).map(url=>`<option value="${esc(url)}"></option>`).join('')}</datalist>
- <p>填写发送方能访问的本机地址，跨网时使用公网入口。每份登记文件只交给一个 Hub。</p>`,'生成登记文件',
+ <p>填写来源 Hub 能访问的本机 HTTPS 地址，支持 IP、域名或 DDNS。每份登记文件只交给一个来源 Hub。</p>`,'生成登记文件',
  f=>linkAPI('/incoming','POST',{Name:f.elements.Name.value.trim(),Endpoint:f.elements.Endpoint.value.trim()}))
 }
 function shareForm(link){
  const locals=realNodes.filter(n=>!n.OriginID)
  const checks=locals.map(n=>`<label><input type="checkbox" name="device" value="${n.ID}" ${link?.Selected?.includes(n.ID)?'checked':''}><span>${esc(n.Name)}<small>${esc(n.Service)} · ${esc(n.Region)}</small></span></label>`).join('')
- const f=linkForm(link?'选择设备':'发送设备',`
- <label>接收方名称<input name="Name" required maxlength="32" placeholder="例如 Hub3" value="${esc(link?.Name||'')}"></label>
- ${link?'':'<label>接收方签发的 federation.json<input type="file" accept=".json" required name="file"></label>'}
+ const f=linkForm(link?'选择共享设备':'添加出站连接',`
+ <label>目标 Hub 名称<input name="Name" required maxlength="32" placeholder="例如 Hub3" value="${esc(link?.Name||'')}"></label>
+ ${link?'':'<label>目标 Hub 签发的 federation.json<input type="file" accept=".json" required name="file"></label>'}
  <div id="link-address" class="config-target"></div>
  <div class="row"><strong>本地设备</strong><small id="chosen"></small></div>
  <div class="choices">${checks||'<p>请先在本机添加真实设备。</p>'}</div>
- <p>每 30 秒发送所选设备的名称、服务、区域和指标。取消勾选后，接收方会在下次同步时移除该设备和历史。</p>`,link?'保存选择':'开始共享',
+ <p>本机每 30 秒向目标 Hub 发送所选设备的名称、服务、区域和指标。取消勾选后，目标 Hub 会在下次成功同步时移除该设备和历史。</p>`,link?'保存选择':'开始共享',
  form=>{
   const selected=new FormData(form).getAll('device')
   if(!link&&!credential)throw Error('请先导入有效的登记文件。')
@@ -422,7 +422,7 @@ function shareForm(link){
    if(!c.Cert||!c.Key||!c.CA||!c.Endpoint?.startsWith('https://')||!c.Endpoint.endsWith('/federation/report'))throw Error()
    address.textContent='将发送到 '+c.Endpoint
    credential=c
-  }catch{address.textContent='请选择接收方签发的 federation.json。'}
+  }catch{address.textContent='请选择目标 Hub 签发的 federation.json。'}
   count()
  }
  count()
@@ -436,7 +436,7 @@ $('#links').onclick=e=>{
  if(!l)return
  const sending=l.Direction==='out'
  if(b.dataset.action==='remove'){
-  const message=sending?'将停止同步。对方可能保留最后一次数据，若需清除，请先取消全部勾选并等同步成功，或请接收方撤销登记。':'该文件将失效，本机保存的该来源设备和历史也会移除。'
+  const message=sending?'本机将停止向该目标 Hub 发送数据。若要清除对方保留的数据，请先取消全部勾选并等同步成功，或请目标 Hub 撤销登记。':'该来源 Hub 的登记文件将失效，本机保存的该来源设备和历史也会移除。'
   linkForm((sending?'断开 ':'撤销 ')+l.Name,'<p>'+message+'</p>','确认'+(sending?'断开':'撤销'),()=>linkAPI('/'+l.Direction+'/'+l.ID,'DELETE'))
  }else if(sending)shareForm(l)
  else{filter('');$('#origin').value=l.ID;table()}

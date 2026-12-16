@@ -17,13 +17,13 @@
 <section id="matrix" hidden></section>
 <div id="links" hidden>
 <section class="peers">
-<div class="row"><h2>发送设备</h2><button id="send-link" class="primary">导入登记文件</button></div>
-<p>将本机管理的设备共享给其他 Hub。每个接收方都有独立的设备清单。</p>
+<div class="row"><h2>出站连接</h2><button id="send-link" class="primary">添加出站连接</button></div>
+<p>本机向其他 Hub 发送设备状态。每条连接可单独选择共享的设备。</p>
 <div id="outgoing"></div>
 </section>
 <section class="peers">
-<div class="row"><h2>接收设备</h2><button id="receive-link" class="box">生成登记文件</button></div>
-<p>为每个来源 Hub 单独签发凭据。收到的设备只能查看，不能编辑或转发。</p>
+<div class="row"><h2>入站连接</h2><button id="receive-link" class="box">授权入站连接</button></div>
+<p>本机接收其他 Hub 发来的设备状态。这些设备只能查看，不能编辑或转发。</p>
 <div id="incoming"></div>
 </section>
 </div>

@@ -263,11 +263,11 @@ h1{font-size:20px}
 .peers p,.peer-empty{font-size:13px;color:var(--sub);margin:6px 0 18px}
 .peer,.peer-empty{border-top:1px solid var(--border);padding-top:16px}
 .peer-empty{margin-bottom:0}
-.peer{display:grid;grid-template-columns:minmax(0,1fr) 110px 60px 100px 130px;gap:12px;align-items:center}
+.peer{display:grid;grid-template-columns:minmax(0,1fr) 110px 60px 100px max-content;gap:12px;align-items:center}
 .peer+.peer{margin-top:16px}
 .peer strong,.peer small,.choices small{display:block;overflow-wrap:anywhere}
 .peer .badge{justify-self:start}
-.peer .actions{justify-content:flex-end;padding:0}
+.peer .actions{justify-content:flex-end;padding:0;white-space:nowrap}
 .peer .actions button:last-child{color:var(--down)}
 #link-form input[type=file]{height:auto;padding:8px}
 #link-address{margin-bottom:14px;font-size:13px}
