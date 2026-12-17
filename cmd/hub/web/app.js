@@ -25,7 +25,7 @@ const ago=t=>t<60?t+' 秒前':t<3600?Math.floor(t/60)+' 分钟前':t<86400?Math.
 const time=t=>new Date(t*1000).toTimeString().slice(0,5)
 const average=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null
 const value=x=>x==null?'—':(x<90&&x>=89.5?'<90':Math.round(x))+'%'
-function example(Now=Math.floor(Date.now()/1000)){
+function example(Now=Math.floor(Date.now()/1000),range=span){
  const rows=[
  ['db-prod-01','华东 · 上海','数据库',34,73,94,9],['web-us-02','美西 · 硅谷','Web 服务',23,45,39,750],['worker-sg-01','亚太 · 新加坡','任务调度',96,68,42,15],
  ['api-prod-01','华东 · 上海','API 服务',32,48,36,6],['web-hk-01','中国香港','Web 服务',26,61,48,18],['cache-prod-01','华北 · 北京','缓存服务',17,74,35,8],
@@ -34,9 +34,9 @@ function example(Now=Math.floor(Date.now()/1000)){
  return {Now,Nodes:rows.map(([Name,Region,Service,CPU,Memory,Disk,age],j)=>{
  const State=age>90?'down':Math.max(CPU,Memory,Disk)>=90?'warn':'ok'
  const Trend=Array.from({length:60},(_,i)=>{
- if(age>90&&(59-i)*span/60<age)return null
+ if(age>90&&(59-i)*range/60<age)return null
  if(i===59)return [CPU,Memory,Disk]
- let x=i+Math.log(span)*4, wave=Math.sin(x*.32)+Math.sin(x*.93)*.45+Math.cos(x*1.6)*.28
+ let x=i+Math.log(range)*4, wave=Math.sin(x*.32)+Math.sin(x*.93)*.45+Math.cos(x*1.6)*.28
  return [Math.max(3,Math.min(95,Math.min(CPU,55)+wave*8+Math.cos(j+x)*6+((i+4)%19<3?18:0))),Math.min(85,Memory)+Math.sin(x*.23)*4+wave*2+Math.sin(j+x),Disk+Math.sin(x*.26)*1.6]
  })
  const win=j%3===1
@@ -52,7 +52,7 @@ async function api(path,method='GET',body,base='/api/nodes'){
  if(!res.ok)throw Error(({400:method==='PATCH'?'请检查名称、所属服务和区域，去掉换行或制表符。':'请检查名称和 HTTPS 地址。',404:'找不到这台服务器，请刷新列表。',409:'服务器名称已存在，请换一个名称。'})[res.status]||'请求失败，请检查 Hub 连接。')
  if(res.status!==204)return res.json()
 }
-function chart(el,rows){
+function chart(el,rows,range=span,end=now){
  const series=Array.from({length:60},(_,i)=>keys.map((_,j)=>average(rows.map(n=>n.Trend[i]?.[j]).filter(x=>x!=null))))
  const latest=keys.map(k=>average(rows.filter(n=>n.State==='ok'||n.State==='warn').map(n=>n.Last[k])))
  let lines=''
@@ -67,13 +67,13 @@ function chart(el,rows){
  })
  lines+=`<path d="${path}" fill="none" stroke="${c}" stroke-width="2.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
  })
- el.innerHTML=`<div class="legend">${names.map((n,j)=>`<span><i class="dot" style="background:${colors[j]}"></i>${n} <b>${value(latest[j])}</b></span>`).join('')}</div><div class="plot">${[100,75,50,25,0].map(n=>`<label style="top:${100-n}%">${n}%</label>`).join('')}<svg viewBox="0 0 590 100" preserveAspectRatio="none" role="img" aria-label="资源使用率趋势">${lines}</svg><div class="times">${Array.from({length:7},(_,i)=>'<span>'+time(now-span*(6-i)/6)+'</span>').join('')}</div><div class="guide" hidden></div><div class="tooltip" hidden></div></div>`
+ el.innerHTML=`<div class="legend">${names.map((n,j)=>`<span><i class="dot" style="background:${colors[j]}"></i>${n} <b>${value(latest[j])}</b></span>`).join('')}</div><div class="plot">${[100,75,50,25,0].map(n=>`<label style="top:${100-n}%">${n}%</label>`).join('')}<svg viewBox="0 0 590 100" preserveAspectRatio="none" role="img" aria-label="资源使用率趋势">${lines}</svg><div class="times">${Array.from({length:7},(_,i)=>'<span>'+time(end-range*(6-i)/6)+'</span>').join('')}</div><div class="guide" hidden></div><div class="tooltip" hidden></div></div>`
  const plot=el.querySelector('.plot'),tip=plot.querySelector('.tooltip'),guide=plot.querySelector('.guide')
  if(!series.some(p=>p[0]!=null))plot.insertAdjacentHTML('beforeend','<div class="empty">等待采集端上报</div>')
  plot.onpointermove=e=>{
  const x=Math.max(0,Math.min(1,(e.clientX-plot.getBoundingClientRect().left)/plot.clientWidth)),i=Math.round(x*59)
  guide.hidden=tip.hidden=false;guide.style.left=i/59*100+'%';tip.style.left=(x*plot.clientWidth+(x>.5?-138:10))+'px'
- tip.innerHTML=time(now-(59-i)*span/60)+names.map((n,k)=>'<br>'+n+' '+value(series[i][k])).join('')
+ tip.innerHTML=time(end-(59-i)*range/60)+names.map((n,k)=>'<br>'+n+' '+value(series[i][k])).join('')
  }
  plot.onpointerleave=()=>tip.hidden=guide.hidden=true
 }
@@ -166,12 +166,13 @@ function render(){
  }).join('')+'</tr>').join('')}</tbody></table></div>`:'<div class="empty">添加服务器后，即可按服务和区域查看。</div>')
  $$('#matrix button').forEach(b=>b.onclick=()=>filter('',regions[b.dataset.r],services[b.dataset.s]))
 }
-async function refresh(){
+async function refresh(range=span){
  const request=++seq
  $('#refresh').disabled=true
  try{
- const data=demo?{Now:Math.floor(Date.now()/1000),Nodes:[]}:await api('?span='+span)
+ const data=demo?{Now:Math.floor(Date.now()/1000),Nodes:[]}:await api('?span='+range)
  if(request!==seq)return
+ span=range;selectPeriod($('#period'),span)
  now=data.Now;links=data.Links||[];realNodes=data.Nodes;reportURL=data.ReportURL||'';publicReportURL=data.PublicReportURL||''
  $('#stamp').textContent='更新于 '+new Date(now*1000).toTimeString().slice(0,8)
  applySource();$('main').hidden=false;$('#login').hidden=true;$('#notice').hidden=true
@@ -251,12 +252,43 @@ function diskDetails(n){
   <small>可用 ${capacity(v.Available)} · 总计 ${capacity(v.Total)}</small></li>`
  }).join('')+'</ul>'
 }
+function selectPeriod(group,range){
+ for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(Number(button.value)===range))
+}
+function detailTrend(n){
+ const group=$('#single-period'),el=$('#single'),error=$('#trend-error')
+ let current=span,request=0
+ chart(el,[n])
+ group.onclick=async e=>{
+  const range=Number(e.target.value)
+  if(!range)return
+  const id=++request
+  error.textContent=''
+  selectPeriod(group,range)
+  el.setAttribute('aria-busy',String(range!==current))
+  if(range===current)return
+  try{
+   const data=n.Example?example(now,range):await api('?span='+range)
+   if(id!==request||!el.isConnected)return
+   const node=data.Nodes.find(row=>row.ID===n.ID)
+   if(!node)throw Error('找不到这台服务器，请刷新列表。')
+   chart(el,[node],range,data.Now)
+   current=range
+  }catch(err){
+   if(id!==request||!el.isConnected)return
+   selectPeriod(group,current)
+   error.textContent='切换失败，仍显示近 '+current/3600+' 小时。'+err.message
+  }finally{
+   if(id===request)el.setAttribute('aria-busy','false')
+  }
+ }
+}
 function detail(n){
  const m=n.Last
  show(n.Name,`<p>${n.Origin?esc(n.Origin)+' · 只读　':''}${mark(n)}${badge(n.State)}　${esc(n.Region)} / ${esc(n.Service)}</p>
- ${m?`<dl><dt>操作系统</dt><dd>${m.OS==='linux'?'Linux':'Windows'}</dd><dt>最后上报</dt><dd>${new Date(m.At*1000).toLocaleString()}</dd><dt>采样时已运行</dt><dd>${Math.floor(m.Uptime/86400)} 天 ${Math.floor(m.Uptime/3600)%24} 小时</dd></dl>${diskDetails(n)}<h2>资源趋势 · 近 ${span/3600} 小时</h2><div id="single"></div><p>近 24 小时 · 每格一小时</p>${historyBar(n)}<p>绿色表示采样正常，橙色表示出现告警，红色表示整小时未上报，灰色表示无数据。</p>`:n.Origin?'<p>尚未收到采样，请在来源 Hub 检查设备。</p>':'<p>请使用下载的配置文件启动采集端。</p>'}
+ ${m?`<dl><dt>操作系统</dt><dd>${m.OS==='linux'?'Linux':'Windows'}</dd><dt>最后上报</dt><dd>${new Date(m.At*1000).toLocaleString()}</dd><dt>采样时已运行</dt><dd>${Math.floor(m.Uptime/86400)} 天 ${Math.floor(m.Uptime/3600)%24} 小时</dd></dl>${diskDetails(n)}<div class="row trend-heading"><h2>资源趋势</h2><div id="single-period" class="period" role="group" aria-label="单机资源趋势时间范围">${$('#period').innerHTML}</div></div><div id="single"></div><p id="trend-error" class="error" role="alert"></p><p>近 24 小时 · 每格一小时</p>${historyBar(n)}<p>绿色表示采样正常，橙色表示出现告警，红色表示整小时未上报，灰色表示无数据。</p>`:n.Origin?'<p>尚未收到采样，请在来源 Hub 检查设备。</p>':'<p>请使用下载的配置文件启动采集端。</p>'}
  <p>任一资源使用率达到 90% 时告警。连续 90 秒没有上报时标记为离线。</p>${n.Example||n.Origin?'':'<button class="danger" id="delete">撤销凭据并移除</button>'}`)
- if(m)chart($('#single'),[n])
+ if(m)detailTrend(n)
  if(n.Example||n.Origin)return
  $('#edit-node').hidden=false
  $('#edit-node').onclick=()=>editNode(n)
@@ -321,10 +353,10 @@ $('#close').onclick=()=>dialog.close()
 dialog.onclose=()=>$('#body').replaceChildren()
 $('#allAlerts').onclick=()=>filter('issue')
 $('#summary').onclick=e=>{const b=e.target.closest('button');if(b)filter(b.dataset.state)}
-$('#period').onclick=e=>{if(!e.target.value)return;span=Number(e.target.value);$$('#period button').forEach(b=>b.classList.toggle('on',b===e.target));refresh()}
+$('#period').onclick=e=>{if(e.target.value)refresh(Number(e.target.value))}
 $('#query').oninput=$('#region').onchange=$('#status').onchange=table
 $('#list').onclick=$('#issues').onclick=e=>{const row=e.target.closest('[data-id]');if(row)detail(nodes.find(n=>n.ID===row.dataset.id))}
-$('#refresh').onclick=refresh
+$('#refresh').onclick=()=>refresh()
 window.onhashchange=()=>{if(now)render()}
 const linkAPI=(path,method,body)=>api(path,method,body,'/api/federation')
 function renderLinks(managing){

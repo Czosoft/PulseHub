@@ -66,9 +66,18 @@ section,dialog{background:white;border:1px solid var(--border);border-radius:13p
 #overview{display:grid;grid-template-columns:minmax(0,1.94fr) minmax(335px,1fr);gap:18px;margin-bottom:18px}
 #chartbox,#alerts{padding:19px 23px 15px;min-width:0}
 .row{min-height:32px}
-#period{display:flex;background:#f1f4f6;border-radius:7px;padding:3px}
-#period button{font-size:12px;color:var(--sub);padding:4px 11px;border-radius:5px}
-#period .on{background:white;color:var(--green);box-shadow:0 1px 3px #142a3821;font-weight:600}
+.period{display:flex;background:#f1f4f6;border-radius:7px;padding:3px}
+.period button{font-size:12px;color:#536670;padding:4px 11px;border-radius:5px;white-space:nowrap;outline-offset:1px}
+.period button:hover{color:var(--green);background:#e5eeec}
+.period [aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 3px #142a3821;font-weight:600}
+.trend-heading{flex-wrap:wrap}
+#single-period button{min-height:30px;min-width:54px}
+#single[aria-busy=true]{position:relative;cursor:progress}
+#single[aria-busy=true]>*{visibility:hidden}
+#single[aria-busy=true]::after{content:"正在加载趋势…";position:absolute;inset:0;display:grid;place-items:center;color:var(--sub)}
+#trend-error:empty{display:none}
+@media(max-width:420px){#single-period button{padding:4px 7px;min-height:34px}.trend-heading h2{font-size:17px}}
+@media(max-width:355px){#single-period{width:100%}#single-period button{flex:1}}
 .legend{display:flex;gap:23px;margin:13px 0 16px;color:var(--sub);font-size:13px}
 .legend span{display:flex;align-items:center;gap:7px}
 .legend b{color:var(--ink);font-weight:600}

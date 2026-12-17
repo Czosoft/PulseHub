@@ -9,7 +9,7 @@
 <div id="notice" role="alert" hidden></div>
 <div id="link-notice" hidden></div><section id="summary"></section>
 <div id="overview">
-<section id="chartbox"><div class="row"><h2>平均资源使用率</h2><div id="period"><button value="3600" class="on">1 小时</button><button value="21600">6 小时</button><button value="86400">24 小时</button></div></div><div id="chart"></div></section>
+<section id="chartbox"><div class="row"><h2>平均资源使用率</h2><div id="period" class="period" role="group" aria-label="概览时间范围"><button value="3600" aria-pressed="true">1 小时</button><button value="21600" aria-pressed="false">6 小时</button><button value="86400" aria-pressed="false">24 小时</button></div></div><div id="chart"></div></section>
 <section id="alerts"><div class="row"><h2>当前异常 <span id="alertCount"></span></h2><button class="sub" id="allAlerts">查看全部</button></div><div id="issues"></div></section>
 </div>
 <section id="fleet"><div class="row tools"><h2>服务器列表 <span id="count"></span></h2><div class="filters"><label class="search" data-i="search"><input id="query" type="search" placeholder="搜索服务器" aria-label="搜索服务器"></label><select id="origin" aria-label="自治域" hidden></select><select id="region" aria-label="区域"></select><select id="status" aria-label="状态"><option value="">全部状态</option><option value="ok">正常</option><option value="warn">告警</option><option value="down">离线</option><option value="stale">来源失联</option><option value="pending">待接入</option><option value="issue">全部异常</option></select></div></div>

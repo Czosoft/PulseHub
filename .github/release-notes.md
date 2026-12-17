@@ -1,11 +1,9 @@
-Linux x64 采集端支持原位安装。把压缩包解压到固定目录，例如 `/data/PulseHub-Agent`，把本机的 `agent.json` 放在程序旁边，进入该目录后选择一种运行方式。
+点击服务器名称，在「资源趋势」右侧选择 **1 小时、6 小时或 24 小时**，即可查看这段时间的 CPU、内存和最高磁盘使用率。
 
-- **临时运行**　执行 `sh start-agent.sh`，按 Ctrl+C 停止。只测一次可用 `sh start-agent.sh -once`。
-- **安装服务**　停止前台程序后执行 `sudo sh install-agent.sh`。服务立即启动并随开机运行。需要 systemd 247 或更高版本，请使用不含空格、服务账户可进入的路径，避开家目录和临时目录。
+- 打开详情时沿用概览的时间范围。在详情中切换不会改变概览，下方的状态条始终显示近 24 小时。
+- 切换失败时保留原来的曲线和时间范围，并显示错误提示。手机和离线预览均可使用时间选择器。
 
-程序和配置保留在原目录。修改 `agent.json` 后，执行 `sudo systemctl restart pulse-agent`，用 `sudo journalctl -u pulse-agent -n 10` 查看上报结果。
-
-已有服务不会被覆盖。旧版如需改为原位运行，请先保留本机配置，卸载原服务后再安装。现有 Hub 和 Windows 客户端无需为此升级。
+**已有部署只需更新 Hub。** 下载 `PulseHub-Hub-Update.zip`，用包内的 `image/` 和 `compose.yaml` 更新原部署目录，保留 `.env`、`data/` 和已有扩展。执行 `sudo docker compose up -d --build hub` 后刷新浏览器。Windows 和 Linux 采集端无需升级。
 
 | 使用场景 | 下载文件 |
 | --- | --- |
