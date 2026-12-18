@@ -91,8 +91,16 @@ func (h *Hub) report(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 func (h *Hub) admin() http.Handler {
+	return h.adminWithPlugins(newRegistry("", h.dir, "", nil))
+}
+func (h *Hub) adminWithPlugins(plugins *registry) http.Handler {
 	mux := http.NewServeMux()
 	h.linkRoutes(mux)
+	mux.HandleFunc("GET /api/plugins", plugins.list)
+	mux.HandleFunc("PUT /api/plugins/{id}", plugins.toggle)
+	for _, method := range []string{"GET", "POST", "PUT", "PATCH", "DELETE"} {
+		mux.HandleFunc(method+" /plugins/{id}/{path...}", func(w http.ResponseWriter, r *http.Request) { plugins.serve(h.db.Token, w, r) })
+	}
 	files, _ := fs.Sub(web, "web")
 	mux.Handle("GET /", http.FileServerFS(files))
 	mux.HandleFunc("GET /api/nodes", func(w http.ResponseWriter, r *http.Request) {
@@ -259,14 +267,18 @@ func main() {
 	}
 	s := server(*ingest, http.HandlerFunc(h.report))
 	s.TLSConfig = tlsConf
-	panel := server(*admin, h.admin())
-	if host := os.Getenv("PULSE_ADMIN_IP"); host != "" {
+	panel := server(*admin, nil)
+	host := os.Getenv("PULSE_ADMIN_IP")
+	var pluginCert *tls.Certificate
+	if host != "" {
 		cert, err := dashboardCert(*dir, host)
 		if err != nil {
 			log.Fatal(err)
 		}
 		panel.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}}
+		pluginCert = &cert
 	}
+	panel.Handler = h.adminWithPlugins(newRegistry(os.Getenv("PULSE_PLUGIN_DIR"), h.dir, host, pluginCert))
 	log.Printf("dashboard %s  |  reports https://%s", *admin, *ingest)
 	go func() { log.Fatal(s.ListenAndServeTLS("", "")) }()
 	go h.runSync()

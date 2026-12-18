@@ -2,7 +2,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PulseHub · 服务器监控</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/pulse.svg"></head>
 <body>
 <header><div class="wrap bar"><a href="#home" class="brand"><img src="pulse.svg" alt="">PulseHub</a>
-<nav><a href="#home" data-i="home">运行概览</a><a href="#nodes" data-i="server">服务器</a><a href="#matrix" data-i="matrix">状态矩阵</a><a href="#links" data-i="link">Hub 互联</a></nav>
+<nav><a href="#home" data-i="home">运行概览</a><a href="#nodes" data-i="server">服务器</a><a href="#matrix" data-i="matrix">状态矩阵</a><a href="#links" data-i="link">Hub 互联</a>
+<details id="plugins" hidden><summary>插件<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+<div id="plugin-menu"><div id="shortcuts"></div><button id="manage-plugins">插件管理</button></div></details></nav>
 <div class="end"><span id="sources" aria-live="polite"></span><button id="switch" hidden></button><button id="lock" data-i="lock" aria-label="退出登录" title="退出登录"></button></div></div></header>
 <main class="wrap" hidden>
 <div class="heading"><h1>运行概览</h1><div class="actions"><span id="stamp"></span><button id="refresh" class="box" data-i="refresh" title="立即刷新" aria-label="立即刷新"></button><button id="add" class="primary" data-i="plus">添加服务器</button></div></div>

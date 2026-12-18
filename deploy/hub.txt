@@ -3,6 +3,10 @@ PulseHub 服务端  |  Linux Docker Compose v2
 把整个 Hub-Docker 目录复制到服务器，包含隐藏文件 .env 和 image 目录。
 也可以在空目录中解压 PulseHub-Hub-Docker.zip。无需安装脚本、Go 或在线拉取基础镜像。
 
+可选插件
+  登录后打开「插件 → 插件管理」。通知中心和授时设备各自独立安装，按各自包内的 README 启动。
+  插件使用原管理地址，无需新增管理端口。关闭入口只阻止页面和接口访问，后台采集和推送会继续。
+
 首次部署
   进入 compose.yaml 所在目录，用 ls -a 确认 .env 存在。
   编辑 .env，将 HUB_IP 从 127.0.0.1 改为服务器的内网 IPv4。ARM64 请改 HUB_ARCH=arm64。

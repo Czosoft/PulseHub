@@ -21,6 +21,24 @@ nav{align-self:stretch;gap:32px}
 nav a{height:100%;font-weight:500;color:var(--sub);position:relative}
 nav a.active{color:var(--green);font-weight:650}
 nav a.active:after{content:"";position:absolute;bottom:-1px;width:100%;height:3px;background:currentColor}
+#plugins{position:relative;color:var(--sub)}
+#plugins summary{display:flex;align-items:center;gap:4px;min-height:44px;cursor:pointer;white-space:nowrap;font-weight:500}
+#plugins summary::-webkit-details-marker{display:none}
+#plugins summary svg{width:14px}
+#plugins[open] summary,#plugins summary:hover{color:var(--green)}
+#plugins[open] summary svg{transform:rotate(180deg)}
+#plugin-menu{position:absolute;right:0;top:100%;z-index:10;width:180px;max-height:65dvh;overflow:auto;background:white;padding:6px;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #1729341c}
+#plugin-menu :is(a,button){height:auto;width:100%;padding:10px 12px;min-height:42px;justify-content:start;white-space:normal;overflow-wrap:anywhere;border-radius:6px;color:var(--ink);font-size:14px}
+#plugin-menu :is(a,button):is(:hover,:focus-visible){background:var(--bg);color:var(--green)}
+#shortcuts:not(:empty){border-bottom:1px solid var(--border);padding-bottom:5px;margin-bottom:5px}
+.plugin-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
+.plugin-row small{display:block;color:var(--sub)}
+.plugin-row button{min-height:42px}
+#plugin-error:empty{display:none}
+#check-plugins.box{width:auto;padding:0 14px;margin-top:10px}
+@media(max-width:1100px){.bar:has(#plugins){gap:20px}nav:has(#plugins){gap:16px}}
+@media(max-width:730px){.bar:has(#plugins){gap:0}nav:has(#plugins){gap:4px}#plugins summary{font-size:13px}}
+@media(max-width:365px){#plugins summary,nav:has(#plugins) > a{font-size:12px}.plugin-row{gap:6px;font-size:13px}}
 .end{margin-left:auto;color:var(--sub);gap:20px}
 #switch{font-size:13px}
 #sources{font-size:12px;white-space:nowrap;transition:visibility 0s .18s}

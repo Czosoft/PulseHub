@@ -47,7 +47,12 @@ function example(Now=Math.floor(Date.now()/1000),range=span){
 }
 async function api(path,method='GET',body,base='/api/nodes'){
  const res=await fetch(base+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(12000)})
- if(res.status===401){sessionStorage.removeItem('pulse');token='';throw Error('管理密钥无效，请重新输入。')}
+ if(res.status===401){
+  sessionStorage.removeItem('pulse');token=''
+  pluginRequest++;installed=[];updateWidgets()
+  pluginMenu.hidden=true;closePlugins();$('#shortcuts').replaceChildren()
+  throw Error('管理密钥无效，请重新输入。')
+ }
  if(!res.ok&&base==='/api/federation')throw Error(({400:'请检查接收地址、登记文件和设备清单。每个目标最多选择 64 台本地设备。',404:'登记已移除，请刷新页面。',409:'该名称或 Hub 已登记，请检查已有连接。'})[res.status]||'保存失败，请检查 Hub 和数据目录。')
  if(!res.ok)throw Error(({400:method==='PATCH'?'请检查名称、所属服务和区域，去掉换行或制表符。':'请检查名称和 HTTPS 地址。',404:'找不到这台服务器，请刷新列表。',409:'服务器名称已存在，请换一个名称。'})[res.status]||'请求失败，请检查 Hub 连接。')
  if(res.status!==204)return res.json()
@@ -141,7 +146,7 @@ function filter(s,r='',svc=''){
 }
 function render(){
  const tab=location.hash.slice(1),active=['nodes','matrix','links'].includes(tab)?tab:'home'
- $$('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active))
+ $$('nav > a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active))
  $('h1').textContent=$('nav a.active').textContent
  const managing=active==='links'
  $('#links').hidden=!managing
@@ -176,7 +181,10 @@ async function refresh(range=span){
  now=data.Now;links=data.Links||[];realNodes=data.Nodes;reportURL=data.ReportURL||'';publicReportURL=data.PublicReportURL||''
  $('#stamp').textContent='更新于 '+new Date(now*1000).toTimeString().slice(0,8)
  applySource();$('main').hidden=false;$('#login').hidden=true;$('#notice').hidden=true
- if(!demo)sessionStorage.setItem('pulse',token)
+ if(!demo){
+  sessionStorage.setItem('pulse',token)
+  refreshPlugins()
+ }
  }catch(e){
  if(!token&&!demo||$('main').hidden){$('#login').hidden=false;$('main').hidden=true;$('#auth .error').textContent=e.message}
  else{$('#notice').textContent='刷新失败，当前显示上次数据。'+e.message;$('#notice').hidden=false}
@@ -472,6 +480,73 @@ $('#links').onclick=e=>{
   linkForm((sending?'断开 ':'撤销 ')+l.Name,'<p>'+message+'</p>','确认'+(sending?'断开':'撤销'),()=>linkAPI('/'+l.Direction+'/'+l.ID,'DELETE'))
  }else if(sending)shareForm(l)
  else{filter('');$('#origin').value=l.ID;table()}
+}
+const pluginMenu=$('#plugins'),widgets=new Map()
+let installed=[],pluginRequest=0,pluginError=''
+function closePlugins(){pluginMenu.open=false}
+document.addEventListener('click',event=>{if(!pluginMenu.contains(event.target))closePlugins()})
+pluginMenu.onkeydown=event=>{
+ if(event.key==='Escape'){closePlugins();pluginMenu.querySelector('summary').focus()}
+}
+pluginMenu.onfocusout=event=>{if(event.relatedTarget&&!pluginMenu.contains(event.relatedTarget))closePlugins()}
+function updateWidgets(){
+ const wanted=new Set(installed.filter(p=>p.Online&&p.Overview).map(p=>p.ID))
+ for(const [id,assets] of widgets){
+  if(wanted.has(id))continue
+  window.dispatchEvent(new Event('pulse-unmount-'+id))
+  assets.forEach(el=>el.remove())
+  widgets.delete(id)
+ }
+ for(const id of wanted){
+  if(widgets.has(id))continue
+  const base='/plugins/'+id+'/',css=document.createElement('link'),js=document.createElement('script')
+  css.rel='stylesheet';css.href=base+'widget.css';js.src=base+'widget.js'
+  widgets.set(id,[css,js])
+  js.onerror=()=>{css.remove();js.remove();if(widgets.get(id)?.includes(js))widgets.delete(id)}
+  document.head.append(css,js)
+ }
+}
+async function refreshPlugins(){
+ const request=++pluginRequest
+ pluginMenu.hidden=false
+ try{
+  const res=await fetch('/api/plugins',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(4000)})
+  if(!res.ok)throw Error()
+  const rows=await res.json()
+  if(request!==pluginRequest)return
+  installed=rows
+  pluginError=''
+  $('#shortcuts').innerHTML=rows.filter(p=>p.Online).map(p=>`<a href="/plugins/${p.ID}/">${esc(p.Name)}</a>`).join('')
+  updateWidgets()
+ }catch{if(request===pluginRequest)pluginError='暂时无法读取插件列表，请稍后重试。'}
+ if(request===pluginRequest&&$('#plugin-list'))renderPlugins()
+}
+function renderPlugins(){
+ const list=$('#plugin-list')
+ if(!list)return
+ list.innerHTML=installed.map(p=>`<div class="plugin-row"><div><strong>${esc(p.Name)}</strong><small>v${esc(p.Version)}</small></div>
+ <span class="badge ${p.Online?'ok':p.Enabled?'warn':'pending'}">${p.Online?'运行中':p.Enabled?'不可用':'入口已关'}</span>
+ <button class="sub" data-plugin="${p.ID}">${p.Enabled?'关闭入口':'开启入口'}</button></div>`).join('')||'<p>暂无插件。安装插件包并启动容器后，菜单会自动更新。</p>'
+ $('#plugin-error').textContent=pluginError
+}
+$('#manage-plugins').onclick=()=>{
+ closePlugins()
+ show('插件管理','<p>关闭入口后，菜单和概览会隐藏对应插件，后台任务继续运行。</p><div id="plugin-list"></div><p id="plugin-error" class="error" role="alert"></p><button id="check-plugins" class="box">重新检查</button>')
+ renderPlugins()
+ $('#check-plugins').onclick=refreshPlugins
+ $('#plugin-list').onclick=async e=>{
+  const button=e.target.closest('[data-plugin]')
+  if(!button)return
+  const p=installed.find(item=>item.ID===button.dataset.plugin)
+  if(!p)return
+  button.disabled=true
+  try{
+   const res=await fetch('/api/plugins/'+p.ID,{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({Enabled:!p.Enabled}),signal:AbortSignal.timeout(6000)})
+   if(!res.ok)throw Error()
+   await refreshPlugins()
+  }catch{button.disabled=false;if($('#plugin-error'))$('#plugin-error').textContent='无法更改入口，请检查插件清单和数据目录。'}
+ }
+ refreshPlugins()
 }
 if(demo||token)refresh()
 else $('#login').hidden=false

@@ -2,6 +2,8 @@ PulseHub 服务端更新包
 
 用于已有 .env 和 data/ 的 Docker Compose 实例。首次安装请使用 PulseHub-Hub-Docker.zip。
 
+如果已安装由 Clock 占用管理端口的旧版本，请先看下方「旧版 Clock 联合升级」，跳过常规升级步骤。
+
 1. 先备份现有 .env 和 data/。更新包不含这两项。
 2. 将包内的 compose.yaml 和 image/ 覆盖到原来的部署目录。
 3. 在原目录中执行
@@ -9,6 +11,27 @@ PulseHub 服务端更新包
    sudo docker compose up -d --build
    sudo docker compose ps
 4. 确认 hub 正在运行，浏览器按 Ctrl+F5 刷新。打开「Hub 互联」即可管理同步。
+
+旧版 Clock 联合升级
+
+仅适用于由 Clock 独占 compose.override.yaml 的标准部署。若已合并自定义服务，请手工合并新版配置，删除旧版 hub 端口覆盖和 clock 管理端口映射。
+先备份 .env、data/、compose.yaml、image/、compose.override.yaml 和 plugins/，将两个新版 ZIP 放在 Hub-Docker 目录。
+在该目录依次执行以下命令，任一步失败请先排查。停止旧 clock 后管理页面会短暂中断。
+   sudo unzip -o PulseHub-Hub-Update.zip compose.yaml 'image/*'
+   sudo unzip -o PulseHub-Clock.zip -x plugins/clock/clock.json
+   sudo install -d -m 0750 -o 10001 -g 10001 plugins/clock/state
+   sudo docker compose config --quiet
+   sudo docker compose build hub clock
+   sudo docker compose run --rm --no-deps -T clock check
+   sudo docker compose stop clock
+   sudo docker compose up -d --no-build
+   sudo docker compose ps
+
+通知中心与授时设备可独立安装。已有旧版 Notify 时，升级 Hub 后执行以下命令，保留原有分组和 Token，并取消原 18444 端口映射。
+   sudo unzip -o PulseHub-Notify.zip
+   sudo sh plugins/notify/notify.sh up
+
+登录原管理地址，打开「插件 → 插件管理」检查状态。关闭入口不会停止后台采集或通知。
 
 启用互联只需升级参与的 Hub，Windows 和 Linux 客户端无需修改，保留每台设备的 agent.json。
 

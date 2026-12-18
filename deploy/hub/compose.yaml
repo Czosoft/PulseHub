@@ -10,8 +10,9 @@ services:
     cap_drop: ["ALL"]
     cap_add: ["CHOWN"]
     security_opt: ["no-new-privileges:true"]
-    volumes: &hub-data
-      - type: bind
+    volumes:
+      - &hub-data
+        type: bind
         source: ./data
         target: /data
         bind:
@@ -28,13 +29,16 @@ services:
         HUB_ARCH: "${HUB_ARCH:?Set HUB_ARCH in .env}"
     command: ["-admin", ":8080", "-ingest", ":9443"]
     environment:
+      PULSE_PLUGIN_DIR: /plugins
       PULSE_ADMIN_IP: "${HUB_IP:?Set HUB_IP in .env}"
       PULSE_REPORT_URL: "https://${HUB_IP}:${HUB_REPORT_PORT:?Set HUB_REPORT_PORT in .env}"
       PULSE_PUBLIC_REPORT_URL: "${HUB_PUBLIC_IP:+https://${HUB_PUBLIC_IP}:${HUB_PUBLIC_PORT:-${HUB_REPORT_PORT}}}"
     ports:
       - "${HUB_IP}:${HUB_ADMIN_PORT:?Set HUB_ADMIN_PORT in .env}:8080"
       - "${HUB_IP}:${HUB_REPORT_PORT}:9443"
-    volumes: *hub-data
+    volumes:
+      - *hub-data
+      - ./plugins:/plugins:ro
     restart: unless-stopped
     read_only: true
     cap_drop: ["ALL"]

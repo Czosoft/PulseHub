@@ -16,6 +16,20 @@
 
 完整包解压后，服务端使用 `Hub-Docker/`，被监控设备按系统选择 `Agent-Windows-x64/` 或 `Agent-Linux-x64/`。双击 `preview.html` 可查看示例数据。已有 Hub 请使用专用更新包，保留原有 `.env` 和 `data/`。
 
+## 可选插件
+
+Docker 发行包由 Hub 统一提供管理入口。登录后打开「插件」，可进入已运行的「通知中心」或「授时设备」。两个插件独立安装、升级和保存数据，可以只装其中一个。安装步骤见各插件的 README。旧版 Clock 占用管理端口，升级前请先阅读更新包中的「先读我.txt」。
+
+Hub 在刷新时读取 `plugins/<id>/plugin.json`。容器接入 Hub 默认网络，无需发布管理端口。以下清单将通知中心挂到 `/plugins/notify/`。
+
+~~~json
+{"id":"notify","name":"通知中心","version":"0.2.0","service":"notify","port":8443,"enabled":true}
+~~~
+
+插件使用 Hub 管理证书提供 HTTPS 服务。`GET /healthz` 返回 204 并带有 `X-Pulse-Plugin: notify` 时显示快捷入口。页面从相对路径加载资源和 `api/` 接口。插件 API 需要现有 Hub 管理密钥。声明 `"overview":true` 的插件还需提供 `widget.js`、`widget.css`，并在收到 `pulse-unmount-<id>` 事件时清理面板及定时器。插件脚本与 Hub 同源，可读取当前标签页的管理凭据，只安装可信插件。
+
+「插件管理」可查看版本和连接状态。关闭入口后 Hub 阻止访问并隐藏概览组件，设置保存在 `data/disabled-plugins.json`。后台采集和推送仍继续。暂停推送请在通知中心关闭「启用推送」，停用整个插件请停止对应容器。
+
 ## 用配置文件部署服务端
 
 在安装了 Docker 和 Compose v2 的 Linux 主机上将服务端包解压到空目录。编辑包内的 `.env`，将 `HUB_IP` 从本机回环地址改为服务器的内网 IPv4。ARM64 主机将 `HUB_ARCH` 改为 `arm64`。公网接入可选，默认关闭。可参考[发行包配置模板](deploy/hub/.env.example)。
