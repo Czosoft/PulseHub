@@ -18,12 +18,12 @@
 
 ## 可选插件
 
-Docker 发行包由 Hub 统一提供管理入口。登录后打开「插件」，可进入已运行的「通知中心」或「授时设备」。两个插件独立安装、升级和保存数据，可以只装其中一个。安装步骤见各插件的 README。旧版 Clock 占用管理端口，升级前请先阅读更新包中的「先读我.txt」。
+Docker 发行包由 Hub 统一提供管理入口。登录后打开「插件」，可进入已运行的「通知中心」或「授时设备」。两个插件独立安装、升级和保存数据，可以只装其中一个。分别下载[授时设备](https://github.com/Czosoft/PulseHub-Clock/releases/latest)和[通知中心](https://github.com/Czosoft/PulseHub-Notify/releases/latest)，安装步骤见各插件的 README。旧版 Clock 占用管理端口，升级前请先阅读更新包中的「先读我.txt」。
 
 Hub 在刷新时读取 `plugins/<id>/plugin.json`。容器接入 Hub 默认网络，无需发布管理端口。以下清单将通知中心挂到 `/plugins/notify/`。
 
 ~~~json
-{"id":"notify","name":"通知中心","version":"0.2.0","service":"notify","port":8443,"enabled":true}
+{"id":"notify","name":"通知中心","version":"0.6.2","service":"notify","port":8443,"enabled":true}
 ~~~
 
 插件使用 Hub 管理证书提供 HTTPS 服务。`GET /healthz` 返回 204 并带有 `X-Pulse-Plugin: notify` 时显示快捷入口。页面从相对路径加载资源和 `api/` 接口。插件 API 需要现有 Hub 管理密钥。声明 `"overview":true` 的插件还需提供 `widget.js`、`widget.css`，并在收到 `pulse-unmount-<id>` 事件时清理面板及定时器。插件脚本与 Hub 同源，可读取当前标签页的管理凭据，只安装可信插件。

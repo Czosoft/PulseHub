@@ -1,9 +1,10 @@
-点击服务器名称，在「资源趋势」右侧选择 **1 小时、6 小时或 24 小时**，即可查看这段时间的 CPU、内存和最高磁盘使用率。
+登录 Hub 后打开「插件」，即可进入已安装的[授时设备](https://github.com/Czosoft/PulseHub-Clock/releases/tag/v0.3.0)和[通知中心](https://github.com/Czosoft/PulseHub-Notify/releases/tag/v0.6.2)。两个插件单独下载安装，沿用 Hub 的登录和管理端口。
 
-- 打开详情时沿用概览的时间范围。在详情中切换不会改变概览，下方的状态条始终显示近 24 小时。
-- 切换失败时保留原来的曲线和时间范围，并显示错误提示。手机和离线预览均可使用时间选择器。
+「插件管理」显示插件版本和连接状态。关闭入口会隐藏页面和概览组件，后台采集和推送仍会继续。
 
-**已有部署只需更新 Hub。** 下载 `PulseHub-Hub-Update.zip`，用包内的 `image/` 和 `compose.yaml` 更新原部署目录，保留 `.env`、`data/` 和已有扩展。执行 `sudo docker compose up -d --build hub` 后刷新浏览器。Windows 和 Linux 采集端无需升级。
+**升级已有 Hub** 请下载 `PulseHub-Hub-Update.zip`，先备份原部署目录，再按包内「先读我.txt」操作。保留 `.env` 和 `data/`，无需更换采集端。
+
+**已安装旧版 Clock 且由它占用管理端口** 时，请同时下载 Clock v0.3.0，按更新包中的「旧版 Clock 联合升级」操作，避免管理端口冲突。
 
 | 使用场景 | 下载文件 |
 | --- | --- |
