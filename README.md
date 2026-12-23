@@ -10,7 +10,8 @@
 | --- | --- |
 | 完整部署包（Docker Hub、Windows 和 Linux x64 采集端、离线预览） | `PulseHub-x64.zip` |
 | Linux 上的 Docker 服务端（amd64、arm64） | `PulseHub-Hub-Docker.zip` |
-| 已部署的 Docker 服务端升级 | `PulseHub-Hub-Update.zip` |
+| 已有统一插件入口，仅更新主程序 | `PulseHub-Hub-Only.zip` |
+| 需要迁移部署配置的 Docker 服务端升级 | `PulseHub-Hub-Update.zip` |
 | Windows x64 采集端 | `PulseHub-Agent-Windows-x64.zip` |
 | Linux x64 采集端 | `PulseHub-Agent-Linux-x64.zip` |
 
@@ -54,7 +55,9 @@ HUB_IP 是 Docker 宿主机的内网地址。HUB_ADMIN_PORT 和 HUB_REPORT_PORT 
 
 每台独立 Hub 复制一份干净的发行包，单独编辑 .env。同一 Docker 主机上要使用不同目录、不同的 COMPOSE_PROJECT_NAME 和不冲突的地址或端口。每个实例在当前目录的 data/ 里保存凭据和历史。首次启动时 Compose 自动创建目录，init-data 为新目录设置 0700 权限和 UID/GID 10001 后退出。Hub 以普通用户运行。Docker 镜像、网络和容器日志由 Docker 自己管理。
 
-升级时保留 .env 和 data/，替换 compose.yaml 和 image 后执行 `docker compose up -d --build`。仅修改端口时执行 `docker compose up -d`。旧版 Docker 命名卷不会自动导入，空 data/ 将生成新密钥和证书。备份前用 `docker compose stop` 停止写入，备份 .env 和 data/ 并保留属主权限，备份后执行 `docker compose start`。
+已有插件入口时，按下方「更新已有 Docker Hub」仅更新主程序。仅修改端口时执行 `docker compose up -d`。旧版 Docker 命名卷不会自动导入，空 data/ 将生成新密钥和证书。备份前用 `docker compose stop` 停止写入，备份 .env 和 data/ 并保留属主权限，备份后执行 `docker compose start`。
+
+界面默认跟随手机或电脑的系统主题。点击右上角的半黑半白圆形按钮，选择「跟随系统」「浅色」或「深色」。当前浏览器会记住选择，手机和电脑可分别设置。
 
 登录默认显示真实设备和 12 台带标记的示例设备。真实设备在前。混合模式的统计、图表、异常和矩阵均包含示例。将鼠标悬停在右上角细条并选择「只看真实设备」可过滤示例。手机直接点细条。浏览器会记住选择。示例只存在于页面，服务器数据库和接口只包含真实设备。
 
@@ -136,7 +139,16 @@ flowchart BT
 
 ## 更新已有 Docker Hub
 
-先备份原目录的 `.env` 和 `data/`。将 `PulseHub-Hub-Update.zip` 中的 `compose.yaml` 和 `image/` 覆盖到原目录，进入该目录执行
+已有插件入口时，将 `PulseHub-Hub-Only.zip` 放到原 Hub-Docker 目录，无需解压。运行以下命令。第一条只读检查，第二条只构建和重建 `hub`。
+
+~~~sh
+sudo python3 PulseHub-Hub-Only.zip check
+sudo python3 PulseHub-Hub-Only.zip update
+~~~
+
+原 Compose 配置、`.env`、`data/` 和 `plugins/` 保留。重建期间管理入口和上报短暂中断。刷新管理页并核对插件状态。保留当前目录的 `hub-backup-*` 和本地备份镜像，可用 `sudo python3 PulseHub-Hub-Only.zip rollback` 回退最近一次更新。详细说明见[主程序专用更新](deploy/hub-only.txt)。
+
+**需要迁移部署配置时**，先备份原目录的 `.env` 和 `data/`。将 `PulseHub-Hub-Update.zip` 中的 `compose.yaml` 和 `image/` 覆盖到原目录，进入该目录执行
 
 ~~~sh
 sudo docker compose config --quiet

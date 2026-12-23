@@ -1,0 +1,18 @@
+PulseHub 主程序专用更新包
+
+适用于已有统一插件入口、使用 image/ 构建 Hub 的 Linux Docker Compose 部署。把 ZIP 放到原 Hub-Docker 目录，不用解压。保留正在运行的插件、.env、Compose 配置、data/ 和 plugins/。
+
+可先执行只读检查。程序会核对正在运行的 Hub、Compose 配置、管理证书和挂载目录，列出插件清单。
+  sudo python3 PulseHub-Hub-Only.zip check
+
+执行更新时会重复检查，仅替换当前架构的 image/hub-*.tar.gz，构建并重建 hub。管理页面、插件入口和设备上报会短暂中断。
+  sudo python3 PulseHub-Hub-Only.zip update
+
+Hub 启动后刷新页面，点右上角的半黑半白圆形按钮，可选「跟随系统」「浅色」「深色」。选择保存在当前浏览器中。
+
+在「插件管理」核对各插件的连接状态。更新器检查主 Hub 管理页面，无法代替各插件的功能检查。
+
+备份保存在当前目录的 hub-backup-* 下。更新器还会为原 Docker 镜像添加本地回退标签。构建或启动失败时自动尝试恢复。需要回退最近一次成功更新时，保留备份和镜像，执行
+  sudo python3 PulseHub-Hub-Only.zip rollback
+
+回退只恢复主程序和镜像。现有数据会继续使用。若预检提示不匹配，请保留现有配置并核对运行目录。旧版 Clock 占用管理端口的安装需按原迁移说明单独处理。

@@ -19,7 +19,7 @@ const offline=location.protocol==='file:'
 const demo=offline||new URLSearchParams(location.search).get('demo')==='1'
 let realOnly=!demo&&localStorage.getItem('pulse-real-only')==='yes'
 let links=[],realNodes=[],reportURL='',publicReportURL=''
-const labels={stale:'来源失联',ok:'正常',warn:'告警',down:'离线',pending:'待接入'}, keys=['CPU','Memory','Disk'],names=['CPU','内存','磁盘最高'],colors=['#0ca67c','#4782da','#9167cf']
+const labels={stale:'来源失联',ok:'正常',warn:'告警',down:'离线',pending:'待接入'}, keys=['CPU','Memory','Disk'],names=['CPU','内存','磁盘最高'],colors=['var(--cpu)','var(--memory)','var(--disk)']
 let span=3600, now, nodes=[], service='', seq=0, token=sessionStorage.getItem('pulse')||''
 const ago=t=>t<60?t+' 秒前':t<3600?Math.floor(t/60)+' 分钟前':t<86400?Math.floor(t/3600)+' 小时前':Math.floor(t/86400)+' 天前'
 const time=t=>new Date(t*1000).toTimeString().slice(0,5)
@@ -61,7 +61,7 @@ function chart(el,rows,range=span,end=now){
  const series=Array.from({length:60},(_,i)=>keys.map((_,j)=>average(rows.map(n=>n.Trend[i]?.[j]).filter(x=>x!=null))))
  const latest=keys.map(k=>average(rows.filter(n=>n.State==='ok'||n.State==='warn').map(n=>n.Last[k])))
  let lines=''
- for(let i=0;i<=4;i++)lines+=`<path d="M0 ${25*i}H590" stroke="#dfe7eb" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`
+ for(let i=0;i<=4;i++)lines+=`<path d="M0 ${25*i}H590" stroke="var(--grid)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`
  colors.forEach((c,k)=>{
  let path=''
  series.forEach((p,i)=>{

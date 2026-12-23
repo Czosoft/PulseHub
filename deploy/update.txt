@@ -1,5 +1,7 @@
 PulseHub 服务端更新包
 
+已有统一插件入口、只更新主程序时，请改用 PulseHub-Hub-Only.zip，直接执行 sudo python3 PulseHub-Hub-Only.zip update。无需覆盖配置或重建其他服务。以下步骤涉及部署配置迁移。
+
 用于已有 .env 和 data/ 的 Docker Compose 实例。首次安装请使用 PulseHub-Hub-Docker.zip。
 
 如果已安装由 Clock 占用管理端口的旧版本，请先看下方「旧版 Clock 联合升级」，跳过常规升级步骤。

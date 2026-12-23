@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
@@ -221,6 +222,17 @@ func (p *registry) serve(key string, w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", res.Header.Get("Content-Type"))
 	w.WriteHeader(res.StatusCode)
+	// Only pages using the shared Hub stylesheet inherit the browser's theme.
+	// Inspect a bounded prefix so assets and API responses still stream unchanged.
+	if path == "" && r.Method == "GET" && res.StatusCode == http.StatusOK && strings.HasPrefix(res.Header.Get("Content-Type"), "text/html") {
+		const stylesheet = `<link rel="stylesheet" href="/style.css">`
+		const theme = `<script src="/theme.js"></script>`
+		head, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
+		if !bytes.Contains(head, []byte(theme)) {
+			head = bytes.Replace(head, []byte(stylesheet), []byte(theme+stylesheet), 1)
+		}
+		w.Write(head)
+	}
 	io.Copy(w, res.Body)
 }
 func pluginUnavailable(w http.ResponseWriter, path string) {
@@ -230,5 +242,5 @@ func pluginUnavailable(w http.ResponseWriter, path string) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(502)
-	io.WriteString(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>插件暂不可用</title><link rel="stylesheet" href="/style.css"><main class="wrap"><h1>插件暂不可用</h1><p>请检查插件容器，稍后再试。</p><a class="sub" href="/">返回 PulseHub</a></main></html>`)
+	io.WriteString(w, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>插件暂不可用</title><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"><main class="wrap"><h1>插件暂不可用</h1><p>请检查插件容器，稍后再试。</p><a class="sub" href="/">返回 PulseHub</a></main></html>`)
 }

@@ -61,6 +61,7 @@ def preview():
     icon = b'data:image/svg+xml;base64,' + base64.b64encode(read('cmd/hub/web/pulse.svg'))
     html = html.replace(b'pulse.svg',icon)
     html = html.replace(b'<link rel="stylesheet" href="/style.css">', b'<style>'+read('cmd/hub/web/style.css')+b'</style>')
+    html = html.replace(b'<script src="/theme.js"></script>', b'<script>'+read('cmd/hub/web/theme.js')+b'</script>')
     html = html.replace(b'<script src="/app.js"></script>', b'<script>'+read('cmd/hub/web/app.js')+b'</script>')
     (build / 'preview.html').write_bytes(html)
 
@@ -79,6 +80,11 @@ package('Hub-Docker', hub, dist)
 update = {name: data for name, data in hub.items() if name != '.env'}
 update['先读我.txt'] = read('deploy/update.txt')
 package('Hub-Update', update)
+only = {'LICENSE': license_text, '__main__.py': read('deploy/update_hub.py'),
+        '先读我.txt': read('deploy/hub-only.txt')}
+for arch in ('amd64', 'arm64'):
+    only[f'payload/hub-{arch}.tar.gz'] = hub[f'image/hub-{arch}.tar.gz']
+package('Hub-Only', only)
 windows = {
     'agent.exe': read('build/pulse-agent-windows-amd64.exe'),
     'Start-Agent.cmd': read('deploy/Start-Agent.cmd'),

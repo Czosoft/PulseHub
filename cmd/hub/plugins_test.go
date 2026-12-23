@@ -29,6 +29,11 @@ func TestPluginRegistry(t *testing.T) {
 			if r.Header.Get("Authorization") != "" || r.Header.Get("Cookie") != "" {
 				t.Error("credentials sent to static page")
 			}
+			if r.URL.Query().Get("shared") == "1" {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				io.WriteString(w, `<head><link rel="stylesheet" href="/style.css"></head>`+strings.Repeat("x", 5000))
+				return
+			}
 			io.WriteString(w, "plugin page")
 		case "/api/config":
 			b, _ := io.ReadAll(r.Body)
@@ -88,6 +93,10 @@ func TestPluginRegistry(t *testing.T) {
 	const page = "/plugins/sample/"
 	if request("GET", page, "", key, 200) != "plugin page" {
 		t.Fatal("missing page")
+	}
+	shared := request("GET", page+"?shared=1", "", key, 200)
+	if shared != `<head><script src="/theme.js"></script><link rel="stylesheet" href="/style.css"></head>`+strings.Repeat("x", 5000) {
+		t.Fatal("shared plugin page did not inherit the theme or lost content")
 	}
 	request("GET", page+"api/config", "", "", 401)
 	request("PUT", page+"api/config?group=2", "payload", key, 204)
