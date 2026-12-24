@@ -363,68 +363,93 @@ nav a svg{display:none}
  .bar:has(#theme) .brand{font-size:19px;gap:7px}
  .bar:has(#theme) .brand img{width:28px}
 }
-:root[data-theme=dark]{
- ::selection{background:#235948;color:#fff}
- input::placeholder{color:var(--sub);opacity:1}
- .all,.pending,.sample,.node .symbol{background:var(--muted-bg);color:#b6c9d8}
- #switch.demo{background:var(--warn-bg);color:var(--warn)}
- .source-toggle i{background:var(--sub)}
- .period,th{background:#1b262e}
- .period button{color:var(--sub)}
- .period button:hover,tbody tr:hover{background:var(--hover)}
- .period button[aria-pressed=true]{background:#2b4045;color:var(--green);box-shadow:none}
- .issue+.issue,th,td{border-color:var(--border)}
- .track,.history i:not(.ok,.warn,.down){background:var(--track)}
- .guide{border-color:var(--sub)}
- #plugin-menu,.tooltip{background:var(--muted-bg);box-shadow:0 4px 12px #0005}
- dialog::backdrop{background:#020609ac}
- .error,#login .error,.danger,#notice{color:var(--down)}
- .danger{border-color:#944653}
- .danger:hover{background:var(--down-bg)}
+/* Keep dark overrides flat for mobile engines without CSS nesting. */
+:root[data-theme=dark] :is(a,button,summary,[role=button],[role=slider]){-webkit-tap-highlight-color:rgba(88,217,182,.14)}
+:root[data-theme=dark] ::selection{background:#235948;color:#fff}
+:root[data-theme=dark] input::placeholder{color:var(--sub);opacity:1}
+:root[data-theme=dark] .all,
+:root[data-theme=dark] .pending,
+:root[data-theme=dark] .sample,
+:root[data-theme=dark] .node .symbol{background:var(--muted-bg);color:#b6c9d8}
+:root[data-theme=dark] #switch.demo{background:var(--warn-bg);color:var(--warn)}
+:root[data-theme=dark] .source-toggle i{background:var(--sub)}
+:root[data-theme=dark] .period,
+:root[data-theme=dark] th{background:#1b262e}
+:root[data-theme=dark] .period button{color:var(--sub)}
+:root[data-theme=dark] .period button:is(:hover,:active),
+:root[data-theme=dark] tbody tr:is(:hover,:active){background:var(--hover)}
+:root[data-theme=dark] .period button[aria-pressed=true]{background:#2b4045;color:var(--green);box-shadow:none}
+:root[data-theme=dark] .issue+.issue,
+:root[data-theme=dark] th,
+:root[data-theme=dark] td{border-color:var(--border)}
+:root[data-theme=dark] .track,
+:root[data-theme=dark] .history i:not(.ok,.warn,.down){background:var(--track)}
+:root[data-theme=dark] .guide{border-color:var(--sub)}
+:root[data-theme=dark] #plugin-menu,
+:root[data-theme=dark] .tooltip{background:var(--muted-bg);box-shadow:0 4px 12px #0005}
+:root[data-theme=dark] dialog::backdrop{background:#020609ac}
+:root[data-theme=dark] .error,
+:root[data-theme=dark] #login .error,
+:root[data-theme=dark] .danger,
+:root[data-theme=dark] #notice{color:var(--down)}
+:root[data-theme=dark] .danger{border-color:#944653}
+:root[data-theme=dark] .danger:is(:hover,:active){background:var(--down-bg)}
 
- /* Clock and PTP load their own styles after the Hub stylesheet. */
- #pulse-clock .phc-head,#pulse-clock .phc-modes{background:var(--muted-bg)}
- #pulse-clock .phc-packets>div+div,#pulse-clock .phc-guide-toggle{border-color:var(--control-border)}
- #pulse-clock .phc-nic :is(input,select){background:var(--surface);border-color:var(--control-border)}
- #pulse-clock .phc-nic input[aria-invalid=true]{border-color:var(--down)}
- #pulse-clock :is(.phc-manual p,.phc-period button,.phc-at,.phc-legend,.phc-axis,.phc-tick,.phc-no-points),
- #pulse-clock .phc-trends>div:last-child>small,
- & #pulse-ptp :is(time,small,.pt-axis,.pt-scale,.pt-caption span,.pt-blank,.pt-period button){color:var(--sub)}
- #pulse-clock :is(summary:hover,.phc-guide-toggle:hover,.phc-guide-toggle[aria-expanded=true],.phc-snippet button:hover,.phc-transport button:hover,.phc-period button:hover),
- & #pulse-ptp :is(summary:hover,.pt-period button:hover){background:var(--hover)}
- & #pulse-clock :is(.phc-period,.phc-transport,.phc-modes) button[aria-pressed=true],
- & #pulse-ptp .pt-period button[aria-pressed=true]{background:var(--green);color:var(--on-green)}
- #pulse-clock .phc-plot,& #pulse-ptp .pt-plot{
+/* Clock and PTP load their own styles after the Hub stylesheet. */
+:root[data-theme=dark] #pulse-clock .phc-head,
+:root[data-theme=dark] #pulse-clock .phc-modes{background:var(--muted-bg)}
+:root[data-theme=dark] #pulse-clock .phc-packets>div+div,
+:root[data-theme=dark] #pulse-clock .phc-guide-toggle{border-color:var(--control-border)}
+:root[data-theme=dark] #pulse-clock .phc-nic :is(input,select){background:var(--surface);border-color:var(--control-border)}
+:root[data-theme=dark] #pulse-clock .phc-nic input[aria-invalid=true]{border-color:var(--down)}
+:root[data-theme=dark] #pulse-clock :is(.phc-manual p,.phc-period button,.phc-at,.phc-legend,.phc-axis,.phc-tick,.phc-no-points),
+:root[data-theme=dark] #pulse-clock .phc-trends>div:last-child>small,
+:root[data-theme=dark] #pulse-ptp :is(time,small,.pt-axis,.pt-scale,.pt-caption span,.pt-blank,.pt-period button){color:var(--sub)}
+:root[data-theme=dark] #pulse-clock :is(summary:is(:hover,:active),.phc-guide-toggle:is(:hover,:active),.phc-guide-toggle[aria-expanded=true],.phc-snippet button:is(:hover,:active),.phc-transport button:is(:hover,:active),.phc-period button:is(:hover,:active)),
+:root[data-theme=dark] #pulse-ptp :is(summary:is(:hover,:active),.pt-period button:is(:hover,:active)){background:var(--hover)}
+:root[data-theme=dark] #pulse-clock :is(.phc-period,.phc-transport,.phc-modes) button[aria-pressed=true],
+:root[data-theme=dark] #pulse-ptp .pt-period button[aria-pressed=true]{background:var(--green);color:var(--on-green)}
+:root[data-theme=dark] #pulse-clock .phc-plot,
+:root[data-theme=dark] #pulse-ptp .pt-plot{
   background:linear-gradient(transparent 6%,var(--grid) 6% calc(6% + 1px),transparent calc(6% + 1px) 50%,var(--control-border) 50% calc(50% + 1px),transparent calc(50% + 1px) 94%,var(--grid) 94% calc(94% + 1px),transparent calc(94% + 1px))
  }
- #pulse-clock .phc-marker,& #pulse-ptp .pt-mark{border-color:var(--sub)}
- #pulse-clock .phc-plot svg,#pulse-clock .phc-legend span::before,#pulse-ptp .pt-plot svg,#pulse-ptp .pt-reading{filter:brightness(1.8)}
+:root[data-theme=dark] #pulse-clock .phc-marker,
+:root[data-theme=dark] #pulse-ptp .pt-mark{border-color:var(--sub)}
+:root[data-theme=dark] #pulse-clock .phc-plot svg,
+:root[data-theme=dark] #pulse-clock .phc-legend span::before,
+:root[data-theme=dark] #pulse-ptp .pt-plot svg,
+:root[data-theme=dark] #pulse-ptp .pt-reading{filter:brightness(1.8)}
 
- /* Plugin dialogs mount under body, outside their overview sections. */
- #pulse-ofm .ofm-columns,#pulse-ont .ont-columns{background:var(--muted-bg)}
- #pulse-ofm .ofm-row:hover,#pulse-ont .ont-row:hover{background:var(--hover)}
- .ofm-modal .ofm-values,#ofm-root .ofm-preview,.ont-dialog .ont-binding{background:var(--ok-bg)}
- #ont-settings .ont-format input:checked+span{background:var(--hover);box-shadow:none}
- .ont-dialog .phd-warning:not(:empty){background:var(--warn-bg)}
- .ont-dialog :is(.ont-node,.ont-gloss p,.ont-queue-intro){background:var(--muted-bg)}
- .ont-dialog .ont-tcont{background:var(--hover);border-color:var(--green)}
- .ont-dialog .ont-tcont:hover{background:var(--ok-bg)}
- .ont-dialog :is(.ont-queue,.ont-gloss button[aria-pressed=true],.ont-queues .ont-mapped td,.ont-rule-bar .ont-action[data-state=done]){
+/* Plugin dialogs mount under body, outside their overview sections. */
+:root[data-theme=dark] #pulse-ofm .ofm-columns,
+:root[data-theme=dark] #pulse-ont .ont-columns{background:var(--muted-bg)}
+:root[data-theme=dark] #pulse-ofm .ofm-row:is(:hover,:active),
+:root[data-theme=dark] #pulse-ont .ont-row:is(:hover,:active){background:var(--hover)}
+:root[data-theme=dark] .ofm-modal .ofm-values,
+:root[data-theme=dark] #ofm-root .ofm-preview,
+:root[data-theme=dark] .ont-dialog .ont-binding{background:var(--ok-bg)}
+:root[data-theme=dark] #ont-settings .ont-format input:checked+span{background:var(--hover);box-shadow:none}
+:root[data-theme=dark] .ont-dialog .phd-warning:not(:empty){background:var(--warn-bg)}
+:root[data-theme=dark] .ont-dialog :is(.ont-node,.ont-gloss p,.ont-queue-intro){background:var(--muted-bg)}
+:root[data-theme=dark] .ont-dialog .ont-tcont{background:var(--hover);border-color:var(--green)}
+:root[data-theme=dark] .ont-dialog .ont-tcont:is(:hover,:active){background:var(--ok-bg)}
+:root[data-theme=dark] .ont-dialog :is(.ont-queue,.ont-gloss button[aria-pressed=true],.ont-queues .ont-mapped td,.ont-rule-bar .ont-action[data-state=done]){
   background:var(--ok-bg);border-color:var(--green);color:var(--green)
  }
- .ont-dialog :is(.ont-qos-source pre,.ont-observe select,.ont-selection button){background:var(--bg);color:var(--ink);border-color:var(--control-border)}
- .ont-dialog .ont-observe .ont-selection button[data-state=manual]{background:var(--muted-bg);border-color:var(--sub)}
- .ont-dialog .ont-observe :is(.ont-selection button[data-state=active],.ont-result:not(:empty)){background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
- .ont-dialog .ont-observe :is(.ont-selection button[data-state=unknown],.ont-result[data-state=warning]){background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
- .ont-dialog .ont-observe .ont-selection button:is([data-state=active],[data-state=unknown]) small{color:inherit}
- .ont-dialog .ont-observe .ont-selection button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--memory);border-color:var(--memory)}
- .ont-dialog .ont-observe :is(.ont-selection button[data-state=off][aria-pressed=true],.ont-result[data-state=loading]){background:#152e4b;color:#a6caff}
- .ont-dialog .ont-observe .ont-guidance[data-warn=true]{color:var(--warn)}
- .ont-dialog .ont-observe .ont-result[data-state=error]{background:var(--down-bg);color:var(--down)}
- .ont-dialog .ont-counters>table,.ont-dialog .ont-amp .ont-table{color:var(--ink)}
- .ont-dialog .ont-count .ont-gain{color:var(--ok)}
- .ont-dialog .ont-count .ont-muted{color:var(--sub)}
- .ont-dialog .ont-cross :is(th,td):first-child{background:var(--surface)}
- .ont-dialog .ont-counters tbody tr:hover>td,.ont-dialog .ont-pairs tr:has([aria-expanded=true])>td,
- .ont-dialog .ont-counters .ont-extra>td:first-child{background:var(--hover)}
-}
+:root[data-theme=dark] .ont-dialog :is(.ont-qos-source pre,.ont-observe select,.ont-selection button){background:var(--bg);color:var(--ink);border-color:var(--control-border)}
+:root[data-theme=dark] .ont-dialog .ont-observe .ont-selection button[data-state=manual]{background:var(--muted-bg);border-color:var(--sub)}
+:root[data-theme=dark] .ont-dialog .ont-observe :is(.ont-selection button[data-state=active],.ont-result:not(:empty)){background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+:root[data-theme=dark] .ont-dialog .ont-observe :is(.ont-selection button[data-state=unknown],.ont-result[data-state=warning]){background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+:root[data-theme=dark] .ont-dialog .ont-observe .ont-selection button:is([data-state=active],[data-state=unknown]) small{color:inherit}
+:root[data-theme=dark] .ont-dialog .ont-observe .ont-selection button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--memory);border-color:var(--memory)}
+:root[data-theme=dark] .ont-dialog .ont-observe :is(.ont-selection button[data-state=off][aria-pressed=true],.ont-result[data-state=loading]){background:#152e4b;color:#a6caff}
+:root[data-theme=dark] .ont-dialog .ont-observe .ont-guidance[data-warn=true]{color:var(--warn)}
+:root[data-theme=dark] .ont-dialog .ont-observe .ont-result[data-state=error]{background:var(--down-bg);color:var(--down)}
+:root[data-theme=dark] .ont-dialog .ont-counters>table,
+:root[data-theme=dark] .ont-dialog .ont-amp .ont-table{color:var(--ink)}
+:root[data-theme=dark] .ont-dialog .ont-count .ont-gain{color:var(--ok)}
+:root[data-theme=dark] .ont-dialog .ont-count .ont-muted{color:var(--sub)}
+:root[data-theme=dark] .ont-dialog .ont-cross :is(th,td):first-child{background:var(--surface)}
+:root[data-theme=dark] .ont-dialog .ont-counters tbody tr:is(:hover,:active)>td,
+:root[data-theme=dark] .ont-dialog .ont-pairs tr:has([aria-expanded=true])>td,
+:root[data-theme=dark] .ont-dialog .ont-counters .ont-extra>td:first-child{background:var(--hover)}
